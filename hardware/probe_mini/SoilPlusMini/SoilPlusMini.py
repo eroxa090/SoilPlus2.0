@@ -28,16 +28,22 @@ PILOT_D, PILOT_H = 2.5, 8.0  # винт M3 вкручивается прямо �
 # поэтому взято 1.8 = 9 слоёв по 0.2 (края пазов на границах слоёв), верх паза чуть провисает
 PCB_SLOT = 1.8
 
+# Высокий блок: внизу своя строка для платы TDS (штекеры с обеих сторон свободны),
+# над ней строка pH, сверху перфоплата с ESP32. Всё, что выше строки TDS, сдвинуто на DZ.
+DZ = 35.0                  # высота добавленной строки TDS (старый ряд плат 57–92)
 # блок: наружные полуразмеры и высоты
 BX, IX = 47.5, 45.1        # наружная / внутренняя полуширина
-Z0, Z1 = 54.0, 149.0       # низ / верх блока
-IZ0, IZ1 = 56.4, 146.6     # внутри
-YO, YB, YBI = -21.0, 24.0, 21.6   # плоскость крышки, задняя стенка снаружи / внутри
-LID_Y = -24.0              # лицо крышки
+Z0, Z1 = 54.0, 149.0 + DZ  # низ / верх блока
+IZ0, IZ1 = 56.4, 146.6 + DZ  # внутри
+YO, YB, YBI = -27.0, 24.0, 21.6   # плоскость крышки (+6 мм под колодку проводов pH), задняя стенка снаружи / внутри
+LID_Y = YO - 3.0           # лицо крышки
 DECK_Y0, DECK_Y1 = 3.2, 5.6       # панель переднего яруса
 FRAME_Y1 = 7.6             # прижимная рамка заднего яруса: от DECK_Y1 до FRAME_Y1
-EARS = [(sx, z) for sx in (-1, 1) for z in (62.0, 142.0)]         # винты крышки
-BOSSES = [(sx * 41.5, z) for sx in (-1, 1) for z in (93.0, 136.5)]  # стойки панели
+EARS = [(sx, z) for sx in (-1, 1) for z in (62.0, 142.0 + DZ)]         # винты крышки
+BOSSES = [(sx * 41.5, z) for sx in (-1, 1) for z in (93.0 + DZ, 136.5 + DZ)]  # стойки панели
+PROPS = [(sx * 41.5, 75.0) for sx in (-1, 1)]   # упоры без винтов: рамка опирается на них у строки TDS
+TDS_X = 21.0               # плата TDS 42 мм по центру строки: штекеры по 15 мм с каждой стороны
+TDS_PAD_X = (-10.0, 10.0)  # прижимы крышки на верхнюю кромку TDS, вдали от разъёмов на торцах
 HEAD_SCREWS = [(sx * 33.0, sy * 12.5) for sx in (-1, 1) for sy in (-1, 1)]
 GRIP_SCREWS = [(sx * 34.0, sy * 7.0) for sx in (-1, 1) for sy in (-1, 1)]
 JAW_Z = 24.0               # высота зажима датчиков
@@ -49,11 +55,13 @@ ELECTRODE_CAP_L = 51.5     # замер: длина колпачка
 ELECTRODE_L = 185.0        # замер: общая длина с колпачком
 ELECTRODE_Y = 37.0         # ось электрода за блоком
 # Размеры, которые надо сверить по реальным деталям:
-BNC_Z = 74.5               # высота оси BNC (центр платы pH по её короткой стороне)
+BNC_Z = 74.5 + DZ          # высота оси BNC (центр платы pH по её короткой стороне)
 BNC_Y = -7.9               # ось BNC над платой pH (плата y=-1.4, ось на 6.5 выше)
 BAT_L = 52.0               # 103450 с платой защиты (продавцы: 50 голая банка, 52 с платой)
 BAT_W = 34.5               # 103450 с платой защиты: 34–34.5
 TDS_D = 12.0               # корпус щупа TDS: в паспорте нет, губка на шарнире зажмёт Ø11.7–13.2
+CAP_DETENT_Z = -60.0       # высота защёлки колпачка на рёбрах вилки (язычок от дна колпачка ~18 мм)
+CAP_DETENT_D = 1.2         # глубина V-канавки 45° на вилке (выступ язычка входит на 0.8 мм)
 
 # Куда сохранять (рядом со скриптом)
 OUT_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "out")
@@ -323,9 +331,11 @@ def build_body():
     for x, z in BOSSES:
         p.cyl("y", x, z, FRAME_Y1, YBI + 0.01, 8, "join", "boss")
         p.cyl("y", x, z, FRAME_Y1 - 0.1, FRAME_Y1 + PILOT_H, PILOT_D, "cut", "boss_pilot")
-    # задний ярус: гнёзда прямо на задней стенке
-    w = lambda x0, x1, z0, z1, h=4.0: p.box(x0, x1, YBI - h, YBI + 0.01, z0, z1, "join", "pocket")
-    pad = lambda x0, x1, z0, z1: p.box(x0, x1, YBI - 1.5, YBI + 0.01, z0, z1, "join", "pad")
+    for x, z in PROPS:                       # рамка у строки TDS опирается на упоры: прижимы крышки не прогнут панель
+        p.cyl("y", x, z, FRAME_Y1, YBI + 0.01, 8, "join", "prop")
+    # задний ярус: гнёзда прямо на задней стенке (всё на DZ выше, внизу свободно)
+    w = lambda x0, x1, z0, z1, h=4.0: p.box(x0, x1, YBI - h, YBI + 0.01, z0 + DZ, z1 + DZ, "join", "pocket")
+    pad = lambda x0, x1, z0, z1: p.box(x0, x1, YBI - 1.5, YBI + 0.01, z0 + DZ, z1 + DZ, "join", "pad")
     # TP4056 (Type-C влево): упоры со всех сторон, сверху прижимает рамка
     w(-15.9, -14.5, 96.5, 117.0); w(-45.2, -14.5, 96.5, 97.7); w(-45.2, -14.5, 115.8, 117.0)
     w(-45.2, -44.7, 97.6, 100.5); w(-45.2, -44.7, 113.0, 115.9)
@@ -341,27 +351,27 @@ def build_body():
     w(bx0 - 1.2, IX, bz0 - 1.2, bz0, 6); w(bx0 - 1.2, IX, bz1, bz1 + 1.2, 6)
     # порты: слева 2 x Type-C, справа BNC и тумблер
     usb = lambda y, z: p.prism("x", -BX - 1, -IX + 0.5, lambda d: d.rrect(y - 4.25, z - 6.75, y + 4.25, z + 6.75, 3), "cut", "usb")
-    usb(16.9, 106.75)                                                          # TP4056
-    p.box(-BX - 1, -IX + 0.5, YO - 0.1, -12.35, 104.5, 119.5, "cut", "usb_esp32")   # открыто к крышке, высота 15 — запас под сетку перфоплаты
-    p.box(IX - 0.5, BX + 1, 13.5 - 6.5 - CLR, 13.5 + 6.5 + CLR, 77.6 - 9.5 - CLR, 77.6 + 9.5 + CLR, "cut", "switch_kcd1")   # KCD1 2 pin: корпус 19x13
+    usb(16.9, 106.75 + DZ)                                                     # TP4056
+    p.box(-BX - 1, -IX + 0.5, YO - 0.1, -12.35, 104.5 + DZ, 119.5 + DZ, "cut", "usb_esp32")   # открыто к крышке, высота 15 — запас под сетку перфоплаты
+    p.box(IX - 0.5, BX + 1, 13.5 - 6.5 - CLR, 13.5 + 6.5 + CLR, 77.6 + DZ - 9.5 - CLR, 77.6 + DZ + 9.5 + CLR, "cut", "switch_kcd1")   # KCD1 2 pin: корпус 19x13
     p.cyl("x", BNC_Y, BNC_Z, IX - 0.5, BX + 1, 12.5, "cut", "bnc")
     p.box(IX - 0.5, BX + 1, YO - 0.1, BNC_Y, BNC_Z - 6.25, BNC_Z + 6.25, "cut", "bnc_slot")
     # BMP280: карман справа, открыт снизу, жалюзи сбоку
-    p.box(BX - 0.5, BX + 9.5, 0, YB, 110, 140, "join", "bmp_pocket")
-    p.box(BX, BX + 7.1, 2.4, YBI, 109, 137.6, "cut", "bmp_cavity")
+    p.box(BX - 0.5, BX + 9.5, 0, YB, 110 + DZ, 140 + DZ, "join", "bmp_pocket")
+    p.box(BX, BX + 7.1, 2.4, YBI, 109 + DZ, 137.6 + DZ, "cut", "bmp_cavity")
     for zc in (118, 125, 132):
-        p.box(BX + 7.0, BX + 10.5, 5, 19, zc - 1, zc + 1, "cut", "louver")
-    p.box(IX - 0.6, BX + 0.5, 7.75, 11.25, 120.0, 131.5, "cut", "bmp_wire")   # пролезает разъём Dupont 1x4
+        p.box(BX + 7.0, BX + 10.5, 5, 19, zc + DZ - 1, zc + DZ + 1, "cut", "louver")
+    p.box(IX - 0.6, BX + 0.5, 7.75, 11.25, 120.0 + DZ, 131.5 + DZ, "cut", "bmp_wire")   # пролезает разъём Dupont 1x4
     # BMP280 вставляется снизу в пазы до упора, снизу запирается штифтом из филамента 1.75
     for y0_, y1_, g0, g1 in ((4.4, 7.0, 5.95, 7.01), (16.5, 19.1, 16.49, 17.55)):
-        p.box(BX - 0.1, BX + 7.2, y0_, y1_, 116, 137.7, "join", "bmp_rail")
-        p.box(50.8 - 0.8 - CLR, 50.8 + 0.8 + CLR, g0, g1, 115.9, 132.0 + CLR, "cut", "bmp_groove")
-    p.cyl("y", 50.8, 115.9, -0.1, YB + 0.1, 1.9, "cut", "bmp_pin")
+        p.box(BX - 0.1, BX + 7.2, y0_, y1_, 116 + DZ, 137.7 + DZ, "join", "bmp_rail")
+        p.box(50.8 - 0.8 - CLR, 50.8 + 0.8 + CLR, g0, g1, 115.9 + DZ, 132.0 + DZ + CLR, "cut", "bmp_groove")
+    p.cyl("y", 50.8, 115.9 + DZ, -0.1, YB + 0.1, 1.9, "cut", "bmp_pin")
     # дно: проход кабелей, винты горловины; потолок: винты ручки
     p.box(-14, 14, -13, 3, Z0 - 1, IZ0 + 1, "cut", "cable_hole")
     for sx in (-1, 1):                       # бобышки верхней клипсы электрода на задней стенке
-        p.cyl("y", sx * 16, 142, YBI - 6, YBI + 0.01, 9, "join", "clip_boss")
-        p.cyl("y", sx * 16, 142, YB - PILOT_H, YB + 0.1, PILOT_D, "cut", "clip_pilot")
+        p.cyl("y", sx * 16, 142 + DZ, YBI - 6, YBI + 0.01, 9, "join", "clip_boss")
+        p.cyl("y", sx * 16, 142 + DZ, YB - PILOT_H, YB + 0.1, PILOT_D, "cut", "clip_pilot")
     p.cyl("z", 25, 16.8, Z0 - 0.1, IZ0 + 0.1, 2.0 + 2 * CLR, "cut", "key_hole")     # ключ: горловина ставится только одной стороной
     for x, y in HEAD_SCREWS:
         p.cyl("z", x, y, Z0 - 0.1, IZ0 + 0.1, SCR, "cut", "head_screw")
@@ -378,15 +388,20 @@ def build_lid():
     for sx, zc in EARS:
         p.box(sx * 47, sx * 54, LID_Y, YO, zc - 4, zc + 4, "join", "ear")
     for sx in (-1, 1):                       # рёбра жёсткости вдоль длинных сторон
-        p.box(sx * 43, sx * 44.6, YO - 0.01, -18.4, 62, 141, "join", "rib")
+        p.box(sx * 43, sx * 44.6, YO - 0.01, -18.4, 62, 141 + DZ, "join", "rib")
     for sx, zc in EARS:
         p.cyl("y", sx * 50.75, zc, LID_Y - 1, YO + 1, SCR, "cut", "screw")
     p.box(IX + CLR, BX, YO - 0.01, BNC_Y - 6.5, BNC_Z - 6.25 + CLR, BNC_Z + 6.25 - CLR, "join", "bnc_tab")   # заодно ключ: крышка не встанет перевёрнутой
     # изнутри: подушка держит ESP32 в гребёнках, стойка запирает перфоплату в направляющих
-    p.box(-14, 2, YO - 0.01, -18.1 - CLR, 106, 118, "join", "esp_pad")
-    p.cyl("y", 31 + CLR + 2.5, 119, YO - 0.01, DECK_Y0 - CLR, 5, "join", "perf_stop")
+    p.box(-14, 2, YO - 0.01, -18.1 - CLR, 106 + DZ, 118 + DZ, "join", "esp_pad")
+    p.cyl("y", 31 + CLR + 3.0, 119 + DZ, YO - 0.01, DECK_Y0 - CLR, 6, "join", "perf_stop")
+    # прижимы верхней кромки платы TDS: давят только по краю 1.4 мм, торцы с разъёмами свободны.
+    # Толстое основание 8x6 до y=-6, тонкий носок только последние 4.5 мм — на печати не качаются.
+    for xc in TDS_PAD_X:
+        p.box(xc - 4, xc + 4, YO - 0.01, -6.0, 86.0, 91.8, "join", "tds_press_base")
+        p.box(xc - 4, xc + 4, -6.01, -1.4 - 0.1, 90.5 - 1.4, 91.8, "join", "tds_press")
     # прорези к кнопкам EN и BOOT на ESP32 (по бокам от Type-C) — нажимать зубочисткой
-    for zc in (103.0, 121.0):
+    for zc in (103.0 + DZ, 121.0 + DZ):
         p.prism("y", LID_Y - 1, YO + 1, lambda d, zc=zc: d.rrect(-42.5, zc - 4, -38.5, zc + 4, 1.5), "cut", "button_slot")
     p.prism("y", LID_Y, LID_Y + 0.6, lambda d: d.text("pH  ·  EC  ·  ВЛАЖНОСТЬ  ·  T", 0, 70, 3.6, 84), "cut", "subtitle")
     return p
@@ -401,8 +416,8 @@ def deck_outline(d):
 def deck_common(p, y0, y1):
     """Общее для панели и рамки: вырезы под головки винтов ручки и штифты-центровки."""
     for sx in (-1, 1):
-        p.box(sx * 30.4, sx * 37.6, y0, y1 + 1, 144, IZ1, "cut", "grip_head_relief")
-        p.cyl("y", sx * 24, 139, y0 - 0.1, y1 + 0.1, 1.9, "cut", "locator_pin")
+        p.box(sx * 30.4, sx * 37.6, y0, y1 + 1, 144 + DZ, IZ1, "cut", "grip_head_relief")
+        p.cyl("y", sx * 24, 139 + DZ, y0 - 0.1, y1 + 0.1, 1.9, "cut", "locator_pin")
 
 
 def build_deck():
@@ -411,23 +426,26 @@ def build_deck():
     p.prism("y", y0, y1, deck_outline, "new", "Deck")
     for x, z in BOSSES:
         p.cyl("y", x, z, y0 - 0.1, y1 + 0.1, SCR, "cut", "hole")
-    p.box(-14, -2, y0 - 1, y1 + 1, 96, 122, "cut", "wire_slot")
-    p.box(-30, -20, y0 - 1, y1 + 1, 127, 134, "cut", "wire_slot2")
-    for sx in (1, -1):                       # облегчение и проход проводов под платами pH и TDS
-        p.box(sx * 8, sx * 36, y0 - 1, y1 + 1, 62, 84, "cut", "window")
+    p.box(-14, -2, y0 - 1, y1 + 1, 96 + DZ, 122 + DZ, "cut", "wire_slot")
+    p.box(-30, -20, y0 - 1, y1 + 1, 127 + DZ, 134 + DZ, "cut", "wire_slot2")
+    p.box(8, 36, y0 - 1, y1 + 1, 62 + DZ, 84 + DZ, "cut", "window")   # облегчение и проход проводов под платой pH
     # перфоплата 50x70: вставляется справа в направляющие до упора
-    p.box(-36, 33, -3.4, y0 + 0.01, 91.2, 94.8, "join", "rail_low")
-    p.box(-37, 34, -2.4, -2.4 + PCB_SLOT, 94.0 - CLR, 94.81, "cut", "groove_low")
-    p.box(-36, 33, -3.4, y0 + 0.01, 143.2, 146.0, "join", "rail_top")
-    p.box(-37, 34, -2.4, -2.4 + PCB_SLOT, 143.19, 144.0 + CLR, "cut", "groove_top")
-    p.box(-40.5, -39.0 - CLR, -2.4, y0 + 0.01, 96.9, 100, "join", "stop")
-    # платы pH и TDS: въезжают в общий паз с краёв до центрального упора,
-    # с внешней стороны их запирает стенка корпуса
-    p.box(-40, 40, -3.0, y0 + 0.01, 57.0, 59.6, "join", "board_rail_low")
-    p.box(-41, 41, 0.2 - PCB_SLOT, 0.2, 58.5 - CLR, 59.61, "cut", "board_groove_low")
-    p.box(-37, 37, -3.0, y0 + 0.01, 89.4, 92.0, "join", "board_rail_top")
-    p.box(-38, 38, 0.2 - PCB_SLOT, 0.2, 89.39, 90.5 + CLR, "cut", "board_groove_top")
-    p.box(-2.5 + CLR, 3.5 - CLR, -3.0, y0 + 0.01, 57.0, 92.0, "join", "center_stop")   # pH 41 мм, TDS 42 мм
+    p.box(-36, 33, -3.4, y0 + 0.01, 91.2 + DZ, 94.8 + DZ, "join", "rail_low")
+    p.box(-37, 34, -2.4, -2.4 + PCB_SLOT, 94.0 + DZ - CLR, 94.81 + DZ, "cut", "groove_low")
+    p.box(-36, 33, -3.4, y0 + 0.01, 143.2 + DZ, 146.0 + DZ, "join", "rail_top")
+    p.box(-37, 34, -2.4, -2.4 + PCB_SLOT, 143.19 + DZ, 144.0 + DZ + CLR, "cut", "groove_top")
+    p.box(-40.5, -39.0 - CLR, -2.4, y0 + 0.01, 96.9 + DZ, 100 + DZ, "join", "stop")
+    # плата pH: въезжает справа в пазы до их закрытых концов (держат только углы платы, колодка
+    # проводов на левом торце свободна); справа её запирает стенка корпуса, BNC выходит в окно
+    p.box(1.2, 40, -3.0, y0 + 0.01, 57.0 + DZ, 59.6 + DZ, "join", "ph_rail_low")
+    p.box(3.5 - CLR, 41, 0.2 - PCB_SLOT, 0.2, 58.5 + DZ - CLR, 59.61 + DZ, "cut", "ph_groove_low")
+    p.box(1.2, 37, -3.0, y0 + 0.01, 89.4 + DZ, 92.0 + DZ, "join", "ph_rail_top")
+    p.box(3.5 - CLR, 38, 0.2 - PCB_SLOT, 0.2, 89.39 + DZ, 90.5 + DZ + CLR, "cut", "ph_groove_top")
+    # плата TDS: нижней кромкой в паз, закрытый с обоих концов (держит по длине), верхней кромкой
+    # ложится на упор сзади, сверху её прижимает крышка. Оба торца с разъёмами свободны.
+    p.box(-TDS_X - CLR - 2.0, TDS_X + CLR + 2.0, -3.0, y0 + 0.01, 57.0, 59.6, "join", "tds_rail")
+    p.box(-TDS_X - CLR, TDS_X + CLR, 0.2 - PCB_SLOT, 0.2, 58.5 - CLR, 59.61, "cut", "tds_groove")
+    p.box(-TDS_X + 2.0, TDS_X - 2.0, 0.2, y0 + 0.01, 87.0, 90.5 - 0.3, "join", "tds_ledge")
     deck_common(p, y0, y1)
     return p
 
@@ -439,15 +457,15 @@ def build_frame():
     p.prism("y", y0, y1, deck_outline, "new", "Back frame")
     for x, z in BOSSES:
         p.cyl("y", x, z, y0 - 0.1, y1 + 0.1, SCR, "cut", "hole")
-    p.box(-4, 45, y0 - 1, y1 + 1, 62, 89.5, "cut", "window_power")   # тумблер и провода
-    p.box(-14, -2, y0 - 1, y1 + 1, 96, 122, "cut", "wire_slot")
+    p.box(-4, 45, y0 - 1, y1 + 1, 62 + DZ, 89.5 + DZ, "cut", "window_power")   # тумблер и провода
+    p.box(-14, -2, y0 - 1, y1 + 1, 96 + DZ, 122 + DZ, "cut", "wire_slot")
     # упоры на кромки плат: давят только по краю 1.4 мм, где нет деталей
     tip = YBI - 3.2                                                # кромка платы минус зазор 0.1
     for x0, x1, z0, z1 in ((-34, -26, 98.1, 99.5), (-34, -26, 114.0, 115.4),
                            (-30, -22, 64.1, 65.5), (-30, -22, 80.0, 81.4)):
-        p.box(x0, x1, y1 - 0.01, tip, z0, z1, "join", "press")
+        p.box(x0, x1, y1 - 0.01, tip, z0 + DZ, z1 + DZ, "join", "press")
     # две пружинящие лапки на аккумулятор: допускают разбухание
-    for zt in (104.0, 118.0):
+    for zt in (104.0 + DZ, 118.0 + DZ):
         p.box(8, 40, y0 - 1, y1 + 1, zt - 1.5, zt, "cut", "spring_slot")
         p.box(8, 40, y0 - 1, y1 + 1, zt + 8, zt + 9.5, "cut", "spring_slot")
         p.box(38, 40, y0 - 1, y1 + 1, zt, zt + 8, "cut", "spring_end")
@@ -457,18 +475,32 @@ def build_frame():
 
 
 def build_handle():
-    """Широкое основание: винты у боковых стенок, нагрузка не гнёт потолок блока."""
+    """Широкое основание: винты у боковых стенок, нагрузка не гнёт потолок блока.
+    Перекладина 28 мм толщиной, под ней 24–38 мм на пальцы в перчатке, снизу 4 выемки под пальцы,
+    фаски 5 мм, на конце отверстие под шнурок."""
     p = Part("4_Handle", "white")
-    p.prism("y", -12, 12, lambda d: d.poly([(-38, Z1), (38, Z1), (38, 156), (15, 170), (15, 175.5),
-                                            (-15, 175.5), (-15, 170), (-38, 156)]), "new", "Handle")
-    p.prism("y", -12, 12, lambda d: d.rrect(-60, 175, 60, 199, 10), "join", "bar")
-    for sy in (-1, 1):                       # фаски на рукояти
-        for zc, sz in ((199.0, -1), (175.0, 1)):
+    hy, b0 = 14.0, Z1 + 38.0                 # полутолщина, низ перекладины
+    b1 = b0 + 28.0                           # верх перекладины
+    p.prism("y", -hy, hy, lambda d: d.poly([(-38, Z1), (38, Z1), (38, Z1 + 8), (14, Z1 + 24), (14, b0 + 0.5),
+                                            (-14, b0 + 0.5), (-14, Z1 + 24), (-38, Z1 + 8)]), "new", "Handle")
+    p.prism("y", -hy, hy, lambda d: d.rrect(-60, b0, 60, b1, 10), "join", "bar")
+    for sy in (-1, 1):                       # фаски 5 мм вдоль перекладины
+        for zc, sz in ((b1, -1), (b0, 1)):
             p.prism("x", -61, 61, lambda d, sy=sy, zc=zc, sz=sz: d.poly(
-                [(sy * 12.5, zc - sz * 0.5), (sy * 12.5, zc + sz * 4), (sy * 8, zc - sz * 0.5)]), "cut", "chamfer")
-    # облегчение: рукоять и стойка пустые внутри, стенка 4 мм
-    p.prism("y", -8, 8, lambda d: d.rrect(-52, 179, 52, 195, 6), "cut", "hollow_bar")
-    p.box(-11, 11, -8, 8, 153, 179.5, "cut", "hollow_post")
+                [(sy * (hy + 0.5), zc - sz * 0.5), (sy * (hy + 0.5), zc + sz * 5), (sy * (hy - 5), zc - sz * 0.5)]), "cut", "chamfer")
+    # выемки под пальцы снизу перекладины: сегмент окружности R14 глубиной 2.5, стойку не задевают
+    for xc in (-44.0, -24.0, 24.0, 44.0):
+        r, depth = 14.0, 2.5
+        zc = b0 + depth - r                  # центр окружности ниже перекладины
+        half = math.sqrt(r * r - (b0 - 0.1 - zc) ** 2)
+        t0 = math.atan2(b0 - 0.1 - zc, half)  # угол, где дуга выходит на низ перекладины
+        angles = [t0 + i * (math.pi - 2 * t0) / 12 for i in range(13)]
+        arc = [(xc + r * math.cos(t), zc + r * math.sin(t)) for t in angles]
+        p.prism("y", -hy - 1, hy + 1, lambda d, arc=arc: d.poly(arc), "cut", "finger_groove")
+    # облегчение: рукоять и стойка пустые внутри, стенка 4 мм (снизу 5.5 — под выемками остаётся 3)
+    p.prism("y", -(hy - 4), hy - 4, lambda d: d.rrect(-50, b0 + 5.5, 50, b1 - 4, 6), "cut", "hollow_bar")
+    p.box(-10, 10, -(hy - 4), hy - 4, Z1 + 4, b0 + 5.5, "cut", "hollow_post")
+    p.cyl("y", 55.0, (b0 + b1) / 2, -hy - 1, hy + 1, 5.0, "cut", "lanyard")   # шнурок: стенки по 2.5 мм
     for x, y in GRIP_SCREWS:
         p.cyl("z", x, y, Z1 - 0.1, Z1 + PILOT_H, PILOT_D, "cut", "pilot")
     return p
@@ -590,7 +622,7 @@ def build_electrode_clip():
 def build_electrode_clip_top():
     """Верхняя клипса: держит корпус электрода, стоит на задней стенке блока."""
     p = Part("13_Electrode_Clip", "white")
-    electrode_ring(p, 136.0, 148.0, ELECTRODE_D, YB, YB + 2.0, 142.0)
+    electrode_ring(p, 136.0 + DZ, 148.0 + DZ, ELECTRODE_D, YB, YB + 2.0, 142.0 + DZ)
     return p
 
 
@@ -598,8 +630,11 @@ def build_fork():
     """Плата закрыта между перемычкой снизу и зубьями сверху, ушки зажаты и лежат на дне."""
     p = Part("6_Blade_Guard", "graphite")
     p.prism("y", -3, 3, lambda d: d.poly([
-        (8, 35.1), (16, 35.1), (16, 22), (19.6, 22), (19.6, 3), (16, 3), (16, -68), (0, -72),
-        (-16, -68), (-16, 3), (-19.6, 3), (-19.6, 22), (-16, 22), (-16, 35.1), (-8, 35.1), (-8, 32.3),
+        (8, 35.1), (16, 35.1), (16, 22), (19.6, 22), (19.6, 3), (16, 3),
+        (16, CAP_DETENT_Z + CAP_DETENT_D), (16 - CAP_DETENT_D, CAP_DETENT_Z), (16, CAP_DETENT_Z - CAP_DETENT_D),   # V-канавка 45° защёлки колпачка
+        (16, -68), (0, -72), (-16, -68),
+        (-16, CAP_DETENT_Z - CAP_DETENT_D), (-16 + CAP_DETENT_D, CAP_DETENT_Z), (-16, CAP_DETENT_Z + CAP_DETENT_D),
+        (-16, 3), (-19.6, 3), (-19.6, 22), (-16, 22), (-16, 35.1), (-8, 35.1), (-8, 32.3),
         (-12.4, 32.3), (-12.4, -66.8), (12.4, -66.8), (12.4, 32.3), (8, 32.3)]), "new", "Blade guard")
     for sx in (-1, 1):                       # винт зажима проходит сквозь ушко вилки
         p.cyl("y", sx * 16, 13, -4, 4, SCR, "cut", "screw")
@@ -610,9 +645,23 @@ def build_cap():
     p = Part("7_Cap", "white")
     p.prism("z", -79.6, 0, lambda d: d.rrect(-41.6, -9.6, 41.6, 9.6, 3), "new", "Cap")
     p.prism("z", -78, 0.1, lambda d: d.rrect(-40, -8, 40, 8, 1.6), "cut", "inside")
-    for sx in (-1, 1):                       # рёбра держат колпачок на вилке
+    # рифление-«пила» под пальцы на широких сторонах: верх уступа горизонтальный (пальцы упираются,
+    # когда тянешь вниз), низ под 45° — печатается без поддержек
+    for sy in (-1, 1):
+        for zt in (-74.0, -70.5, -67.0, -63.5, -60.0):
+            p.prism("x", -30, 30, lambda d, sy=sy, zt=zt: d.poly(
+                [(sy * 9.5, zt - 1.6), (sy * 10.8, zt), (sy * 9.5, zt)]), "join", "grip_rib")   # низ 39° от вертикали
+    for sx in (-1, 1):                       # рёбра центрируют колпачок на вилке
         for sy in (-1, 1):
             p.box(sx * 12.4, sx * 16, sy * 3.1, sy * 8.1, -78.1, -25, "join", "rib")
+    # защёлка: упругий язычок от дна (18 x 2.4 x 5 мм) с выступом 45°, выступ входит в V-канавку на ребре
+    # вилки. Держит ~3.5 Н каждый, изгиб < 1 % (PETG терпит ~4 %): надевается со щелчком, снимается рукой.
+    zt, h = CAP_DETENT_Z, CAP_DETENT_D - 0.1
+    for sx in (-1, 1):
+        x_in = sx * (16 + CLR)               # внутренняя грань язычка: зазор 0.3 до ребра вилки
+        p.box(x_in, sx * (16 + CLR + 2.4), -2.5, 2.5, -78.1, zt + h, "join", "detent_tongue")
+        p.prism("y", -2.5, 2.5, lambda d, sx=sx, x_in=x_in: d.poly([
+            (x_in, zt - h), (sx * (16 - CAP_DETENT_D + 0.4), zt), (x_in, zt + h)]), "join", "detent_bump")
     return p
 
 
@@ -620,15 +669,15 @@ def build_plug(which):
     """Заглушки окон Type-C (вставляются на трении)."""
     if which == "tp":
         p = Part("16_Plug_TypeC_Charge", "white")
-        y, z, h, w = 16.9, 106.75, 8.5, 13.5
+        y, z, h, w = 16.9, 106.75 + DZ, 8.5, 13.5
         p.prism("x", -IX - 0.3, -BX, lambda d: d.rrect(y - h / 2 + 0.15, z - w / 2 + 0.15, y + h / 2 - 0.15, z + w / 2 - 0.15, 2.85), "new", p.name)
         p.prism("x", -BX, -BX - 1.5, lambda d: d.rrect(y - h / 2 - 1, z - w / 2 - 1, y + h / 2 + 1, z + w / 2 + 1, 3), "join", "flange")
     else:
         p = Part("17_Plug_TypeC_ESP32", "white")
-        p.box(-IX - 0.3, -BX, YO + 0.15, -12.5, 104.65, 119.35, "new", p.name)
-        p.box(-BX, -BX - 1.5, YO - 1, -11.35, 103.5, 120.5, "join", "flange")
+        p.box(-IX - 0.3, -BX, YO + 0.15, -12.5, 104.65 + DZ, 119.35 + DZ, "new", p.name)
+        p.box(-BX, -BX - 1.5, YO - 1, -11.35, 103.5 + DZ, 120.5 + DZ, "join", "flange")
     # язычок в плоскости фланца (печать фланцем на стол, без поддержек)
-    yc, ztop = (16.9, 114.5) if which == "tp" else (-16.6, 120.5)
+    yc, ztop = (16.9, 114.5 + DZ) if which == "tp" else ((YO + 0.15 - 12.5) / 2, 120.5 + DZ)
     p.box(-BX, -BX - 1.5, yc - 2.5, yc + 2.5, ztop - 0.1, ztop + 6, "join", "pull_tab")
     return p
 
@@ -636,33 +685,38 @@ def build_plug(which):
 def build_modules():
     p = Part("9_Modules (макеты, не печатать)", "pcb_blue")
     B = lambda name, c, *xyz: p.box(*xyz, op="new", tag=name, color=c)
+    U = lambda name, c, x0, x1, y0, y1, z0, z1: B(name, c, x0, x1, y0, y1, z0 + DZ, z1 + DZ)   # всё, что выше строки TDS
     # задний ярус
-    B("Battery 103450", "yellow", IX - CLR - BAT_L, IX - CLR, 11.6, 21.6, 114.75 - BAT_W / 2, 114.75 + BAT_W / 2)
-    B("TP4056", "pcb_blue", -44.4, -16.2, 18.5, 20.1, 98, 115.5)
-    B("TP4056 USB-C", "steel", -44.7, -37.4, 15.3, 18.5, 102.25, 111.25)
-    B("MT3608", "pcb_blue", -44.1, -7.1, 18.5, 20.1, 64, 81.5)
-    B("MT3608 trim", "navy", -41, -36, 13.6, 18.5, 66, 76)
-    B("MT3608 coil", "black", -26, -19, 14.5, 18.5, 69, 76)
-    B("KCD1 body", "black", 27.5, 47.4, 7, 20, 68.1, 87.1)
-    B("KCD1 bezel", "black", 47.5, 50, 6, 21, 67, 88.2)
+    U("Battery 103450", "yellow", IX - CLR - BAT_L, IX - CLR, 11.6, 21.6, 114.75 - BAT_W / 2, 114.75 + BAT_W / 2)
+    U("TP4056", "pcb_blue", -44.4, -16.2, 18.5, 20.1, 98, 115.5)
+    U("TP4056 USB-C", "steel", -44.7, -37.4, 15.3, 18.5, 102.25, 111.25)
+    U("MT3608", "pcb_blue", -44.1, -7.1, 18.5, 20.1, 64, 81.5)
+    U("MT3608 trim", "navy", -41, -36, 13.6, 18.5, 66, 76)
+    U("MT3608 coil", "black", -26, -19, 14.5, 18.5, 69, 76)
+    U("KCD1 body", "black", 27.5, 47.4, 7, 20, 68.1, 87.1)
+    U("KCD1 bezel", "black", 47.5, 50, 6, 21, 67, 88.2)
     # передний ярус
-    B("Perfboard 5x7", "pcb_green", -39, 31, -2.4, -0.8, 94, 144)
+    U("Perfboard 5x7", "pcb_green", -39, 31, -2.4, -0.8, 94, 144)
     for zr in (99.3, 124.7):
-        B("Female header", "black", -36.45, 1.65, -10.9, -2.4, zr - 1.25, zr + 1.25)
-        B("Male header", "black", -36.45, 1.65, -13.4, -10.9, zr - 1.25, zr + 1.25)
-    B("ESP32 DevKit", "black", -43.4, 8.6, -15.0, -13.4, 98, 126)
-    B("ESP32 module", "steel", -17.0, 8.6, -18.1, -15.0, 103, 121)
-    B("ESP32 USB-C", "steel", -44.9, -37.4, -18.2, -15.0, 106.5, 117.5)
+        U("Female header", "black", -36.45, 1.65, -10.9, -2.4, zr - 1.25, zr + 1.25)
+        U("Male header", "black", -36.45, 1.65, -13.4, -10.9, zr - 1.25, zr + 1.25)
+    U("ESP32 DevKit", "black", -43.4, 8.6, -15.0, -13.4, 98, 126)
+    U("ESP32 module", "steel", -17.0, 8.6, -18.1, -15.0, 103, 121)
+    U("ESP32 USB-C", "steel", -44.9, -37.4, -18.2, -15.0, 106.5, 117.5)
     for x in (-33, -22, -11, 0, 11):
-        B("JST-XH", "ivory", x, x + 8.5, -9.4, -2.4, 130, 136)
-    p.cyl("y", 20, 112, -14.4, -2.4, 8, "new", "Cap 470uF", "navy")
-    B("pH-4502C", "pcb_blue", 3.5, 44.5, -1.4, 0.2, 58.5, 90.5)
+        U("JST-XH", "ivory", x, x + 8.5, -9.4, -2.4, 130, 136)
+    p.cyl("y", 20, 112 + DZ, -14.4, -2.4, 8, "new", "Cap 470uF", "navy")
+    U("pH-4502C", "pcb_blue", 3.5, 44.5, -1.4, 0.2, 58.5, 90.5)
     B("BNC", "steel", 33.5, 44.5, BNC_Y - 6.1, BNC_Y + 6.5, BNC_Z - 6, BNC_Z + 6)
     p.cyl("x", BNC_Y, BNC_Z, 44.5, 64.5, 9.6, "new", "BNC barrel", "steel")   # замер: 61 мм с платой
-    B("pH pot", "navy", 8, 18, -11.4, -1.4, 62, 72)
-    B("TDS v1.0", "pcb_blue", -44.5, -2.5, -1.4, 0.2, 58.5, 90.5)
-    B("TDS conn", "ivory", -40, -32, -7.4, -1.4, 64, 72)
-    B("BMP280", "purple", 50, 51.6, 6.25, 17.25, 117, 132)
+    U("pH pot", "navy", 8, 18, -11.4, -1.4, 62, 72)
+    # колодка Dupont на штырьках pH (To Do Po G G V+): штырьки вверх, колодка 14 мм + изгиб проводов
+    U("pH header + plug zone", "black", 3.5, 7.8, -23.4, -1.4, 66.5, 82.5)
+    # строка TDS: плата по центру, по торцам — место под штекеры с проводами (до 15 мм)
+    B("TDS v1.0", "pcb_blue", -TDS_X, TDS_X, -1.4, 0.2, 58.5, 90.5)
+    for sx in (-1, 1):
+        B("TDS plug zone", "ivory", sx * TDS_X, sx * (TDS_X + 15), -8.0, 0.2, 62.0, 87.0)
+    U("BMP280", "purple", 50, 51.6, 6.25, 17.25, 117, 132)
     # датчики
     B("Soil moisture v1.2", "red", -11.5, 11.5, -0.5, 0.5, -66.5, 32)    # замер: 98.5 x 23 x 1
     B("Moisture parts", "black", -7.5, 7.5, 0.5, 9.5, 6.5, 31)           # замер: детали с разъёмом 9 мм
