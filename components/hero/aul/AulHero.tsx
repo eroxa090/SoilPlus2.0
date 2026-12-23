@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import AulHeader from "./AulHeader";
-import Readings from "./Readings";
+import { LiveGround, StillGround, type Size } from "./Ground";
 import { alegreya } from "./font";
 import type { AulStage } from "./scene/stage";
+import { useReading } from "./useReading";
 import s from "./aul.module.css";
 
 /** wait: poster, 3D on its way. live: the scene runs. still: no WebGL or reduced motion, two composed stills. */
@@ -23,10 +24,11 @@ export default function AulHero() {
   const c = t.home.aul;
   const section = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const threads = useRef<SVGSVGElement>(null);
   const stage = useRef<AulStage | null>(null);
   const [mode, setMode] = useState<Mode>("wait");
   const [arrived, setArrived] = useState(false);
+  const [size, setSize] = useState<Size | null>(null);
+  const { live: fromBoard, reading } = useReading();
   const reduce = useReducedMotion();
   // The server cannot know the setting, so it applies after mount; CSS already shows the stills in the first frame.
   const [calm, setCalm] = useState(false);
@@ -38,12 +40,12 @@ export default function AulHero() {
     stage.current?.scroll(p);
     if (p > 0.01) stage.current?.hurry();
   });
-  const copyOpacity = useTransform(scrollYProgress, [0.06, 0.3], [1, 0]);
-  const copyY = useTransform(scrollYProgress, [0, 0.34], [0, -90]);
-  const copyShown = useTransform(scrollYProgress, (p): "visible" | "hidden" => (p > 0.31 ? "hidden" : "visible"));
-  const bedOpacity = useTransform(scrollYProgress, [0.52, 0.68], [0, 1]);
-  const soil = useTransform(scrollYProgress, [0.86, 1], [0, 1]);
-  const drawn = useTransform(scrollYProgress, [0.66, 0.84], [0, 1]);
+  // Everything over the picture follows the camera, not the scrollbar: on a slow machine they differ.
+  const p = useMotionValue(0);
+  const copyOpacity = useTransform(p, [0.03, 0.13], [1, 0]);
+  const copyY = useTransform(p, [0, 0.14], [0, -70]);
+  const copyShown = useTransform(p, (v): "visible" | "hidden" => (v > 0.13 ? "hidden" : "visible"));
+  const soil = useTransform(p, [0.87, 1], [0, 1]);
 
   useEffect(() => {
     if (reduce) return;
@@ -64,24 +66,13 @@ export default function AulHero() {
     let live: AulStage | null = null;
     const sync = () => live?.run(visible && !document.hidden);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); });
-    const ro = new ResizeObserver(() => live?.resize(box.clientWidth, box.clientHeight));
+    const measure = () => {
+      setSize({ w: box.clientWidth, h: box.clientHeight });
+      live?.resize(box.clientWidth, box.clientHeight);
+    };
+    const ro = new ResizeObserver(measure);
     const point = (e: PointerEvent) => live?.pointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
     const skip = () => live?.hurry();
-    const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-row]"));
-    /** Ties each reading to the spot where the probe enters the soil. */
-    const tie = (x: number, y: number) => {
-      const svg = threads.current;
-      if (!svg || scrollYProgress.get() < 0.6) return;
-      const frame = box.getBoundingClientRect();
-      const paths = svg.children;
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i].getBoundingClientRect();
-        const ax = r.right - frame.left + 10;
-        const ay = r.top - frame.top + r.height * 0.56;
-        paths[i].setAttribute("d", `M${ax.toFixed(1)} ${ay.toFixed(1)}C${(ax + (x - ax) * 0.55).toFixed(1)} ${ay.toFixed(1)} ${(x - (x - ax) * 0.3).toFixed(1)} ${(y + 6 - i * 4).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`);
-      }
-    };
-
     const boot = async () => {
       const { createStage } = await import("./scene/stage");
       if (ac.signal.aborted) return;
@@ -92,7 +83,7 @@ export default function AulHero() {
         intro: !seen,
         signal: ac.signal,
         onArrive: () => { seen = true; setArrived(true); },
-        onProbe: tie,
+        onProgress: (v) => p.set(v),
         onLost: () => setMode("still"),
       });
       if (ac.signal.aborted) return made.dispose();
@@ -125,16 +116,21 @@ export default function AulHero() {
       window.removeEventListener("keydown", skip);
       document.removeEventListener("visibilitychange", sync);
       live?.dispose();
+      live = null;
       stage.current = null;
+      p.set(0);
+      if (process.env.NODE_ENV !== "production") delete (window as Window & { __aul?: AulStage }).__aul;
       canvas.remove();
     };
-  }, [reduce, scrollYProgress]);
+  }, [reduce, scrollYProgress, p]);
+
+  useEffect(() => { stage.current?.moisture(Math.min(1, Math.max(0, reading.moist / 100))); }, [reading.moist, mode]);
 
   const poster = (name: string, className: string, lazy = false) => (
     <picture className={className}>
-      {name === "open" && <source media="(prefers-reduced-motion: reduce) and (max-aspect-ratio: 17/20)" srcSet={`${IMG}aul-tall.webp`} />}
+      {name === "open" && <source media="(prefers-reduced-motion: reduce) and (max-aspect-ratio: 95/100)" srcSet={`${IMG}aul-tall.webp`} />}
       {name === "open" && <source media="(prefers-reduced-motion: reduce)" srcSet={`${IMG}aul.webp`} />}
-      <source media="(max-aspect-ratio: 17/20)" srcSet={`${IMG}${name}-tall.webp`} />
+      <source media="(max-aspect-ratio: 95/100), (max-width: 767px)" srcSet={`${IMG}${name}-tall.webp`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`${IMG}${name}.webp`} alt="" decoding="async" loading={lazy ? "lazy" : "eager"} fetchPriority={lazy ? "auto" : "high"} />
     </picture>
@@ -167,14 +163,15 @@ export default function AulHero() {
             {c.hint}
           </motion.p>
         </div>
-        <motion.div className={s.bed} style={still ? { opacity: 1 } : { opacity: bedOpacity }}>
-          {still && poster("probe", s.bedStill, true)}
-          <motion.div className={s.soil} aria-hidden style={still ? { opacity: 1 } : { opacity: soil }} />
-          <motion.svg ref={threads} className={s.threads} aria-hidden>
-            {[0, 1, 2, 3].map((i) => <motion.path key={i} style={{ pathLength: drawn }} />)}
-          </motion.svg>
-          <Readings progress={scrollYProgress} still={still} />
-        </motion.div>
+        {!still && <motion.div className={s.soil} aria-hidden style={{ opacity: soil }} />}
+        {mode === "live" && !still && size && <LiveGround p={p} size={size} reading={reading} fromBoard={fromBoard} />}
+        {still && (
+          <div className={s.bed}>
+            {poster("ground", s.bedStill, true)}
+            <div className={s.soil} aria-hidden />
+            <StillGround reading={reading} fromBoard={fromBoard} />
+          </div>
+        )}
       </div>
     </section>
   );
