@@ -35,7 +35,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 ${COMMON}
-uniform sampler2D tA, tAN, tB, tBN, tHorns;
+uniform sampler2D tA, tAN, tB, tBN, tHorns; uniform float uGround, uGlow;
 varying vec3 vP, vN, vLit;
 #ifdef INSIDE
 varying vec3 vDay;
@@ -57,7 +57,7 @@ float horns(vec2 p) { return smoothstep(0.3, 0.7, texture2D(tHorns, p).r); }
 
 void main() {
   vec3 V = normalize(cameraPosition - vP), N = normalize(vN), alb = vec3(0.5);
-  float rough = 0.9, spec = 0.04, sheen = 0.0, cavity = 1.0, trans = 0.0, dist = length(cameraPosition - vP);
+  vec3 glow = vec3(0.0); float rough = 0.9, spec = 0.04, sheen = 0.0, cavity = 1.0, trans = 0.0, dist = length(cameraPosition - vP);
   #ifdef TWO
   if (dot(N, V) < 0.0) N = -N;
   #endif
@@ -136,14 +136,34 @@ void main() {
   #elif KIND == 10 // straw
     vec3 g = lin(texture2D(tB, vUv * vec2(0.5, 0.8)).rgb); alb = luma(g) * vec3(3.1, 2.15, 0.98) * mix(0.62, 1.25, vMask) * mix(0.8, 1.15, nz.r); trans = 0.35; cavity = mix(0.6, 1.0, vMask);
   #elif KIND == 11 // window glass, doorways
-    alb = vec3(0.012); rough = 0.08; spec = vMask * 0.08; N = normalize(N + (vec3(nf.r, nf.g, nf.b) - 0.5) * 0.05);
+    alb = vec3(0.012); rough = 0.08; spec = vMask * 0.16; N = normalize(N + (vec3(nf.r, nf.g, nf.b) - 0.5) * 0.06);
   #elif KIND == 12 // iron, wire
     alb = mix(vec3(0.03, 0.028, 0.026), vec3(0.13, 0.065, 0.035), smoothstep(0.4, 0.7, nf.r) * vMask); rough = 0.55; spec = 0.12;
   #elif KIND == 14 // maize
-    alb = mix(vec3(0.075, 0.135, 0.03), vec3(0.155, 0.20, 0.05), vMask) * mix(0.8, 1.15, nf.r); alb *= 0.93 + 0.07 * sin(vUv.y * 40.0) * smoothstep(0.03, 0.012, fwidth(vUv.y)); alb = mix(alb, vec3(0.26, 0.22, 0.08), smoothstep(0.8, 1.0, vUv.x) * 0.7); trans = 0.9; rough = 0.45; spec = 0.05;
-  #elif KIND == 15 // the printed probe
-    float l = sin(vUv.y * 6.2831853 / 0.0006), f = smoothstep(0.00026, 0.00012, fwidth(vUv.y)); alb = vMask < 0.25 ? vec3(0.030, 0.125, 0.030) : vMask < 0.75 ? vec3(0.50, 0.105, 0.020) : vec3(0.022, 0.022, 0.024);
-    float dust = clamp(smoothstep(0.45, 0.95, nf.g * 0.8 + (0.10 - vUv.y) * 2.2) * 0.75 + 0.16 * texture2D(uNoise, vUv * 5.0).r, 0.0, 0.8); alb = mix(alb, vec3(0.15, 0.105, 0.068), dust); vec3 mic = texture2D(uNoise, vUv * 9.0).rgb - 0.5; N = normalize(N + mic * 0.09); N = normalize(N + vec3(0.0, l * 0.12 * f, 0.0)); rough = mix(0.42, 0.9, dust); spec = 0.045;
+    alb = mix(vec3(0.075, 0.135, 0.03), vec3(0.155, 0.20, 0.05), vMask) * mix(0.8, 1.15, nf.r); alb *= 0.9 + 0.1 * sin(vUv.y * 75.0) * smoothstep(0.03, 0.012, fwidth(vUv.y)); alb = mix(alb * 1.6 + 0.02, alb, smoothstep(0.0, 0.07, abs(vUv.y - 0.5))); alb = mix(alb, vec3(0.26, 0.22, 0.08), smoothstep(0.8, 1.0, vUv.x) * 0.7); trans = 0.9; rough = 0.45; spec = 0.05;
+  #elif KIND == 15 // the probe: printed PLA, rubber, steel, glass, copper
+    int code = int(vMask * 10.0 + 0.5); float below = max(uGround - vP.y, 0.0);
+    if (code < 3) {
+      // layers of filament: each lies a little differently, and the bead catches the light along its length
+      float layer = vUv.y / 0.0006, id = floor(layer), f = smoothstep(0.75, 0.32, fwidth(layer)), bead = fract(layer) - 0.5, lay = texture2D(uNoise, vec2(id * 0.137, vUv.x * 1.6)).r - 0.5;
+      float wide = texture2D(uNoise, vec2(vUv.x * 3.0, vUv.y * 46.0)).g - 0.5, blotch = texture2D(uNoise, vUv * 7.0).r, scuff = smoothstep(0.62, 0.74, texture2D(uNoise, vUv * vec2(9.0, 14.0) + 0.3).b);
+      alb = code == 0 ? vec3(0.040, 0.104, 0.038) : code == 1 ? vec3(0.45, 0.118, 0.030) : vec3(0.022, 0.022, 0.023);
+      alb *= mix(0.86, 1.12, blotch) * (1.0 + lay * 0.22 * f + wide * 0.05); alb *= 1.0 - 0.30 * f * smoothstep(0.30, 0.5, abs(bead)); alb = mix(alb, alb * 1.35 + 0.012, scuff * 0.16);
+      N = normalize(N + vec3(0.0, 1.0, 0.0) * (bead * 0.62 * f + wide * 0.03 + lay * 0.10 * f) * (1.0 - abs(N.y)) + (texture2D(uNoise, vUv * 11.0).rgb - 0.5) * 0.045);
+      float dust = clamp(smoothstep(0.42, 0.95, nf.g * 0.75 + 0.34 * max(N.y, 0.0) + (0.055 - vUv.y) * 2.6) * 0.72 + 0.10 * texture2D(uNoise, vUv * 19.0).r, 0.0, 0.8);
+      alb = mix(alb, vec3(0.155, 0.105, 0.066), dust); rough = mix(0.44, 0.92, max(dust, scuff * 0.4)); spec = 0.045; cavity = mix(1.0, 0.86, f * smoothstep(0.3, 0.5, abs(bead)));
+    }
+    else if (code == 3) { alb = vec3(0.016); rough = 0.5; spec = 0.04; }
+    else if (code == 4) { alb = vec3(0.10); rough = 0.26; spec = 0.62; }
+    else if (code == 5) { alb = vec3(0.40, 0.35, 0.255) * mix(0.9, 1.06, nf.r); rough = 0.4; spec = 0.045; }
+    else if (code == 6) { alb = vec3(0.20, 0.27, 0.25); rough = 0.06; spec = 0.14; glow = vec3(0.05, 0.065, 0.055) * (0.5 + 0.5 * pow(1.0 - max(dot(N, V), 0.0), 2.0)); }
+    else { float t = min(min(abs(abs(vUv.x) - 0.0068), abs(abs(vUv.x) - 0.0033)), abs(vUv.y + 0.0475)); float cu = smoothstep(0.0007, 0.0005, t) * step(vUv.y, 0.024); alb = mix(vec3(0.062, 0.012, 0.008), vec3(0.24, 0.058, 0.026), cu); rough = 0.35; spec = 0.05; glow = vec3(0.05, 0.16, 0.22) * uGlow * cu; }
+    cavity *= mix(1.0, 0.62, smoothstep(0.0, 0.085, below)); if (code >= 5) cavity *= 1.5; cavity *= mix(0.72, 1.0, smoothstep(0.0, 0.05, abs(vP.y - uGround)));
+  #elif KIND == 16 // strap leather, saddle-stitched; the ring
+    if (vMask > 0.6) { alb = vec3(0.12); rough = 0.3; spec = 0.6; }
+    else { float g = texture2D(uNoise, vUv * vec2(30.0, 60.0)).r; alb = mix(vec3(0.085, 0.030, 0.013), vec3(0.23, 0.092, 0.036), g * 0.7 + nf.g * 0.4); float st = smoothstep(0.35, 0.2, abs(fract(vUv.x * 210.0) - 0.5)) * smoothstep(0.0016, 0.0008, abs(abs(fract(vUv.y / 0.0123) - 0.5) * 0.0123 - 0.0042)); alb = mix(alb, vec3(0.42, 0.32, 0.18), st * smoothstep(0.004, 0.0015, fwidth(vUv.x))); N = normalize(N + (texture2D(uNoise, vUv * 40.0).rgb - 0.5) * 0.25); rough = 0.5; spec = 0.045; }
+  #elif KIND == 17 // net curtain behind the panes
+    alb = vec3(0.42, 0.40, 0.35) * (0.62 + 0.38 * sin(vUv.x * 52.0)) * mix(1.0, 0.8, vMask);
   #endif
 
   vec3 light = vec3(0.0), L = uSunDir, E = uSunCol; float vis;
@@ -161,6 +181,7 @@ void main() {
     col += E * vis * nl * D * fr * 0.25 / max(nl * nv * (1.0 - a) + a * 0.5, 0.08);
     float fv = spec + (1.0 - rough) * (1.0 - spec) * pow(1.0 - nv, 5.0); col += envLook(reflect(-V, N), rough) * fv * min(1.0, luma(amb) * 1.2);
   }
+  col += glow;
   #ifndef INSIDE
   col = haze(col, vP);
   #endif
@@ -170,13 +191,13 @@ void main() {
 export type Tex = Record<"earth" | "earthN" | "thatch" | "thatchN" | "brick" | "brickN" | "dust" | "dustN" | "timber" | "timberN" | "wool" | "woolN" | "horns", Texture>;
 
 /** kind, first scan, second scan. Swap a scan here and the wear, dirt and grading still apply. */
-const TABLE: Record<string, { kind: number; a?: keyof Tex; b?: keyof Tex; two?: boolean; inside?: boolean; defs?: Record<string, string> }> = {
+const TABLE: Record<string, { kind: number; a?: keyof Tex; b?: keyof Tex; two?: boolean; inside?: boolean; /** stands where the probe's own shadow can fall */ near?: boolean; defs?: Record<string, string> }> = {
   terrain: { kind: 0, a: "earth", b: "thatch", defs: { GROUND: "" } },
-  soil: { kind: 1, a: "earth", defs: { GROUND: "" } },
+  soil: { kind: 1, a: "earth", near: true, defs: { GROUND: "" } },
   white: { kind: 2, a: "brick", b: "earth" },
   clay: { kind: 3, a: "earth" },
   slate: { kind: 4, a: "dust", two: true },
-  wood: { kind: 5, a: "timber", two: true },
+  wood: { kind: 5, a: "timber", two: true, near: true },
   paint: { kind: 6, a: "timber" },
   felt: { kind: 7, a: "wool", two: true },
   band: { kind: 8, a: "wool", two: true },
@@ -185,8 +206,13 @@ const TABLE: Record<string, { kind: number; a?: keyof Tex; b?: keyof Tex; two?: 
   straw: { kind: 10, b: "thatch", two: true },
   dark: { kind: 11 },
   iron: { kind: 12, two: true },
-  leaf: { kind: 14, two: true, defs: { LEAF: "" } },
-  probe: { kind: 15 },
+  leaf: { kind: 14, two: true, near: true, defs: { LEAF: "" } },
+  frontSoil: { kind: 1, a: "earth", near: true, defs: { GROUND: "" } },
+  frontLeaf: { kind: 14, two: true, defs: { LEAF: "" } },
+  curtain: { kind: 17, two: true },
+  probe: { kind: 15, near: true },
+  electrode: { kind: 15, near: true },
+  strap: { kind: 16, two: true, near: true },
   inFelt: { kind: 7, a: "wool", two: true, inside: true },
   inWood: { kind: 13, a: "timber", two: true, inside: true },
   inBand: { kind: 8, a: "wool", two: true, inside: true },
@@ -201,7 +227,7 @@ export function surface(name: string, shared: Record<string, IUniform>, tex: Tex
     vertexShader: VERT,
     fragmentShader: FRAG,
     side: t.two ? DoubleSide : FrontSide,
-    defines: { KIND: t.kind, RANGE: t.inside ? "1.0" : "4.0", ...(t.two ? { TWO: "" } : {}), ...(t.inside ? { INSIDE: "", NO_SHADOW: "" } : {}), ...t.defs },
+    defines: { KIND: t.kind, RANGE: t.inside ? "1.0" : "4.0", ...(t.two ? { TWO: "" } : {}), ...(t.near ? { PROBE_SHADOW: "" } : {}), ...(t.inside ? { INSIDE: "", NO_SHADOW: "" } : {}), ...t.defs },
     uniforms: { ...shared, tA: get(t.a), tAN: get(t.a && (`${t.a}N` as keyof Tex)), tB: get(t.b), tBN: get(t.b && (`${t.b}N` as keyof Tex)), tHorns: { value: tex.horns } },
   });
 }

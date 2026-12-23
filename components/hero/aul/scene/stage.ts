@@ -1,8 +1,10 @@
 import { BoxGeometry, BufferAttribute, Color, DataTexture, DepthTexture, DoubleSide, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MirroredRepeatWrapping, NoToneMapping, OrthographicCamera, PerspectiveCamera, RepeatWrapping, RGBAFormat, Scene, Texture, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform, type ShaderMaterial } from "three";
 import { buildCover, buildDust, buildSky, buildSmoke } from "./air";
+import { buildEarth } from "./earth";
 import { buildGrass } from "./grass";
-import { INTRO_SECONDS, makePath, type Shot } from "./path";
+import { INTRO_SECONDS, deed, groundState, makePath, type Shot } from "./path";
 import { Post } from "./post";
+import { buildProbe } from "./probe";
 import { surface, type Tex } from "./surfaces";
 import { loadWorld } from "./world";
 
@@ -20,8 +22,14 @@ const TIERS = [
   { pixels: 2.3e6, grass: 1, taps: 12 },
 ];
 
+/** Seconds into the entrance before scrolling may take the camera: it has to be out of the door first. */
+const OUTSIDE = 6.4;
+
 export type AulStage = {
+  /** Where the page is; the camera follows at its own pace and reports back through onProgress. */
   scroll(progress: number): void;
+  /** Share of water in the soil, 0..1: how far the damp spreads from the blade. */
+  moisture(share: number): void;
   pointer(x: number, y: number): void;
   resize(width: number, height: number): void;
   run(on: boolean): void;
@@ -33,7 +41,7 @@ export type AulStage = {
   stats(): { ms: number; tier: number; triangles: number; calls: number };
 };
 
-type Options = { width: number; height: number; phone: boolean; intro: boolean; signal: AbortSignal; /** The camera has come to rest in the open. */ onArrive(): void; /** Where the probe meets the soil, in CSS pixels. */ onProbe(x: number, y: number): void; onLost(): void };
+type Options = { width: number; height: number; phone: boolean; intro: boolean; signal: AbortSignal; /** The camera has come to rest in the open. */ onArrive(): void; /** Where the camera really is along the scroll score. */ onProgress(progress: number): void; onLost(): void };
 
 export async function createStage(canvas: HTMLCanvasElement, o: Options): Promise<AulStage> {
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
@@ -74,6 +82,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       uTime: { value: 0 }, uSunDir: { value: sun }, uSunCol: { value: new Vector3(20, 12.2, 6.0) }, uKeyDir: { value: direction(118, 56) }, uKeyCol: { value: new Vector3(17, 13, 8.8) },
       uShadowMat: { value: new Matrix4() }, uShadowPx: { value: new Vector2() }, uShadowTaps: { value: 8 }, uShadow: { value: null },
       uNoise: { value: keep(noiseTexture()) }, uEnv: { value: env }, uReveal: { value: 0 }, uCrown: { value: 0 }, uDoor: { value: 0 },
+      uProbeShadow: { value: null }, uProbeShadowMat: { value: new Matrix4() }, uProbeShadowPx: { value: new Vector2() }, uGround: { value: world.at.probe.p[1] }, uGlow: { value: 0 },
       uGust: { value: new Vector2() }, uTouch: { value: new Vector3(0, -12, 0) }, uPixel: { value: 0.001 }, uWind: { value: 0.3 },
     };
 
@@ -81,11 +90,14 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
     const scene = new Scene();
     const indoors: Mesh[] = [];
     const outdoors: Mesh[] = [];
+    const byName: Record<string, Mesh> = {};
     for (const m of world.meshes) {
+      if (m.name === "face") continue;
       keep(m.geometry);
       const mesh = new Mesh(m.geometry, keep(surface(m.name, shared, tex)));
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
+      byName[m.name] = mesh;
       (m.name.startsWith("in") ? indoors : outdoors).push(mesh);
       scene.add(mesh);
     }
@@ -102,7 +114,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       const uv = g.getAttribute("uv") as BufferAttribute;
       const p = g.getAttribute("position");
       for (let i = 0; i < n; i++) uv.setXY(i, 100 - side * (p.getX(i) + (side * 0.472) / 2), p.getY(i) - 0.83);
-      const m = new Mesh(g, scene.children.map((c) => c as Mesh).find((c) => (c.material as ShaderMaterial).name === "inWood")!.material);
+      const m = new Mesh(g, byName.inWood.material);
       m.position.set(side * 0.478, 0, -2.9);
       m.frustumCulled = false;
       scene.add(m);
@@ -119,6 +131,16 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
     const [hx, , hz] = world.at.hearth;
     const smoke = [buildSmoke(shared, [hx, 0.75, hz], 0.2, 3.6, 1.5), buildSmoke(shared, world.at.chimney, 0.34, 5.5, 1.3)];
     const dome = buildSky(shared, sky);
+    const foot = world.at.probe.p;
+    const hang = world.at.probe.hang;
+    const cut = world.meshes.find((m) => m.name === "face");
+    if (!cut) throw new Error("aul.bin: the cut face is missing");
+    const earth = keep(buildEarth(renderer, shared, tex.earth, cut.geometry, foot, o.phone));
+    const probe = keep(buildProbe({ probe: byName.probe, electrode: byName.electrode, strap: byName.strap }, foot, sun, shared, o.phone));
+    const front = [byName.frontSoil, byName.frontLeaf];
+    const tool = [byName.probe, byName.electrode, byName.strap, probe.lead];
+    scene.add(...earth.meshes, probe.lead);
+    outdoors.push(...earth.meshes, probe.lead);
     for (const m of [...grass.meshes, ...motes, ...smoke, dome]) { scene.add(m); keep(m.geometry); keep(m.material as ShaderMaterial); }
 
     /* -------------------------- sun shadow, drawn once, the aul stands still ---- */
@@ -135,7 +157,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       const target = keep(new WebGLRenderTarget(w, h, { depthTexture: depth }));
       keep(depth);
       const flat = keep(new MeshBasicMaterial({ side: DoubleSide, colorWrite: false }));
-      const hidden = [...grass.meshes, ...motes, ...smoke, dome, ...indoors, ...outdoors.filter((m) => (m.material as ShaderMaterial).name === "terrain")];
+      const hidden = [...grass.meshes, ...motes, ...smoke, dome, ...tool, ...earth.meshes, ...indoors, ...outdoors.filter((m) => (m.material as ShaderMaterial).name === "terrain")];
       hidden.forEach((m) => (m.visible = false));
       scene.overrideMaterial = flat;
       renderer.setRenderTarget(target);
@@ -153,19 +175,18 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
     camera.rotation.order = "YXZ";
     const post = keep(new Post(renderer, shared, o.phone ? 2 : 4, NEAR, FAR, !o.phone));
     let tier = o.phone ? 1 : 3;
-    let path = makePath(o.width / o.height);
+    let path = makePath(o.width, o.height, foot);
     let width = o.width, height = o.height;
     let intro = o.intro ? 0 : INTRO_SECONDS;
     let rate = 1, goal = 0, progress = 0, held: { t: number; q: number } | null = null;
     const point = new Vector2(), aim = new Vector2(), push = new Vector2();
-    let stir = 0, arrived = false;
-    const foot = new Vector3();
+    let stir = 0, arrived = false, damp = 0.57, told = -1;
     const a: Shot = { ...path.rest }, b: Shot = { ...path.rest }, shot: Shot = { ...path.rest };
     const channels = Object.keys(shot) as (keyof Shot)[];
 
     const resize = (w: number, h: number) => {
       width = w; height = h;
-      path = makePath(w / h);
+      path = makePath(w, h, foot);
       const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(TIERS[tier].pixels / (w * h)));
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
@@ -182,9 +203,16 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       if (!still) {
         if (intro < INTRO_SECONDS) intro = Math.min(INTRO_SECONDS, intro + dt * rate);
         if (!arrived && intro > 6.2) { arrived = true; o.onArrive(); }
-        progress = Math.abs(goal - progress) < 1e-4 ? goal : ease(progress, goal, 7, dt);
+        if (intro > OUTSIDE) {
+          const next = Math.abs(goal - progress) < 1e-4 ? goal : ease(progress, goal, 7, dt);
+          progress += Math.min(0.9 * dt, Math.max(-1.6 * dt, next - progress)); // a flick still shows the ground opening
+        }
       }
       const q = held ? held.q : progress;
+      if (q !== told) { told = q; o.onProgress(q); }
+      const act = deed(q, hang);
+      // the closing frames are measured against the page to the pixel: nothing may sway there
+      const loose = 1 - Math.min(1, Math.max(0, (q - 0.16) / 0.2));
       path.intro(held ? held.t : intro, a);
       path.scroll(q, b);
       // scrolling adds to wherever the entrance has got to, so neither ever jumps
@@ -193,9 +221,9 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       const ox = aim.x, oy = aim.y;
       aim.set(ease(aim.x, point.x, 3, dt), ease(aim.y, point.y, 3, dt));
       const settled = Math.min(1, Math.max(0, (a.z + 1) / (path.rest.z + 1)));
-      const breath = still ? 0 : 1;
-      camera.position.set(shot.x + aim.x * 0.16 * settled * (1 - 0.65 * q) + Math.sin(time * 0.31) * 0.012 * breath, shot.y - aim.y * 0.05 * settled * (1 - 0.6 * q) + Math.sin(time * 0.47) * 0.007 * breath, shot.z);
-      camera.rotation.set((shot.pitch - aim.y * 0.7) * DEG, -(shot.yaw + aim.x * 1.5) * DEG, shot.roll * DEG);
+      const breath = still ? 0 : loose;
+      camera.position.set(shot.x + aim.x * 0.16 * settled * loose + Math.sin(time * 0.31) * 0.012 * breath, shot.y - aim.y * 0.05 * settled * loose + Math.sin(time * 0.47) * 0.007 * breath, shot.z);
+      camera.rotation.set((shot.pitch - aim.y * 0.7 * loose) * DEG, -(shot.yaw + aim.x * 1.5 * loose) * DEG, shot.roll * DEG);
       camera.fov = shot.fov;
       camera.updateProjectionMatrix();
       camera.projectionMatrix.elements[8] -= shot.sx;
@@ -203,15 +231,10 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       camera.updateMatrixWorld();
 
-      if (q > 0.55) {
-        foot.fromArray(world.at.probe.p).project(camera);
-        o.onProbe((foot.x * 0.5 + 0.5) * width, (0.5 - foot.y * 0.5) * height);
-      }
-
       // the pointer drags a gust over the grass where it points
       const speed = Math.hypot(aim.x - ox, aim.y - oy) / Math.max(dt, 1e-3);
       stir = ease(stir, Math.min(1, speed * 0.9), speed > stir ? 6 : 1.4, dt);
-      const reach = 7 - 4.6 * q;
+      const reach = Math.max(1.2, 7 - 14 * q);
       const heading = (shot.yaw + aim.x * 24) * DEG;
       push.set(camera.position.x + Math.sin(heading) * reach, camera.position.z - Math.cos(heading) * reach);
       (shared.uTouch.value as Vector3).set(push.x, push.y, stir);
@@ -230,11 +253,22 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       for (const m of outdoors) m.visible = seesOut;
       for (const m of grass.meshes) m.visible = seesOut;
       for (const m of smoke) m.visible = seesOut;
+      if (seesOut) {
+        const drop = act.open * act.open * (3 - 2 * act.open);
+        for (const m of front) { m.visible = act.open < 1; m.position.y = -0.52 * drop; m.updateMatrix(); }
+        probe.step(dt, time, stir, aim.x * 0.25, act, hang);
+        const g = groundState(width, height);
+        earth.update({ open: act.open, lift: act.lift, roots: act.roots, burst: act.burst, lit: act.lit, half: (width * 0.5) / g.ppu + (width < height ? 0.9 : 0), moisture: damp });
+        shared.uGlow.value = act.lit[3] * (1 + 0.25 * Math.sin(time * 1.7));
+        // the camera is among the blades of the front half until it drops
+        byName.strap.visible = q < 0.4;
+      }
       post.lens.uFocus.value = shot.focus; post.lens.uAperture.value = shot.aperture; post.lens.uExposure.value = shot.exposure; 
       post.lens.uBeamOn.value = inside ? Math.min(1, Math.max(0, (camera.position.z + 3.5) / 1.2)) : 0;
     };
     const draw = () => {
       renderer.info.reset();
+      if (byName.probe.visible) probe.shadow(renderer, scene);
       renderer.setRenderTarget(post.main);
       renderer.render(scene, camera);
       post.render(camera);
@@ -249,6 +283,9 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       const gl = renderer.getContext();
       const pixel = new Uint8Array(4);
       const finish = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); };
+      held = { t: INTRO_SECONDS, q: 0.36 }; // touch what only appears later, so the first scroll does not stall on it
+      step(0, true);
+      draw();
       held = { t: INTRO_SECONDS, q: 0 };
       step(0, true);
       let cost = Infinity;
@@ -267,6 +304,8 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       const raw = now - last;
       last = now;
       const dt = Math.min(raw, 50) / 1000;
+      // four strata are painted while the visitor is still in the yurt; in a hurry, all at once
+      earth.paint(goal > 0.12 && intro > OUTSIDE - 1.2 ? 99 : o.phone ? 1 : 2);
       step(held ? 0 : dt, !!held);
       draw();
       if (raw < 200) ms += (raw - ms) * 0.06;
@@ -280,6 +319,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
 
     return {
       scroll: (p) => { goal = p; },
+      moisture: (share) => { damp = share; },
       pointer: (x, y) => { point.set(x, y); },
       resize,
       hurry: () => { rate = Math.max(rate, (INTRO_SECONDS - intro) / 0.9); },
@@ -287,9 +327,13 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
         if (on === running) return;
         running = on;
         cancelAnimationFrame(frame);
-        if (on) { last = performance.now(); count = 0; frame = requestAnimationFrame(loop); }
+        if (on) {
+          if (goal > 0.3 && intro < INTRO_SECONDS) intro = INTRO_SECONDS; // opened or returned to further down the page
+          if (Math.abs(goal - progress) > 0.4) progress = goal;
+          last = performance.now(); count = 0; frame = requestAnimationFrame(loop);
+        }
       },
-      hold(t, q = 0) { held = t === null ? null : { t, q }; if (held) { step(0, true); draw(); } },
+      hold(t, q = 0) { held = t === null ? null : { t, q }; if (held) { earth.paint(99); step(0, true); draw(); } },
       stats: () => ({ ms, tier, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
       dispose() {
         cancelAnimationFrame(frame);

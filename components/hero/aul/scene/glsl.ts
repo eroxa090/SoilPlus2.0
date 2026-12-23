@@ -12,6 +12,9 @@ uniform sampler2D uNoise, uEnv;
 uniform float uReveal, uCrown, uDoor, uShadowTaps;
 #ifndef NO_SHADOW
 uniform sampler2DShadow uShadow;
+#ifdef PROBE_SHADOW
+uniform sampler2DShadow uProbeShadow; uniform mat4 uProbeShadowMat; uniform vec2 uProbeShadowPx;
+#endif
 #endif
 
 float sq(float x) { return x * x; }
@@ -28,6 +31,15 @@ float cloudLight(vec2 p) {
 }
 
 #ifndef NO_SHADOW
+#ifdef PROBE_SHADOW
+float probeShadow(vec3 p, float spin) {
+  vec3 s = (uProbeShadowMat * vec4(p, 1.0)).xyz;
+  if (any(lessThan(s.xy, vec2(0.01))) || any(greaterThan(s.xy, vec2(0.99)))) return 1.0;
+  float sum = 0.0;
+  for (float i = 0.0; i < 8.0; i++) { float a = i * 2.39996 + spin * 6.2831853, d = sqrt((i + 0.5) / 8.0) * 3.4; sum += texture(uProbeShadow, vec3(s.xy + vec2(cos(a), sin(a)) * d * uProbeShadowPx, s.z - 0.00035)); }
+  return sum / 8.0;
+}
+#endif
 float sunShadow(vec3 p, float spin) {
   vec3 s = (uShadowMat * vec4(p, 1.0)).xyz;
   if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0)))) return 1.0;
@@ -42,7 +54,11 @@ float sunShadow(vec3 p, float spin) {
     float a = i * 2.39996 + spin * 6.2831853, d = sqrt((i + 0.5) / n) * 3.2;
     sum += texture(uShadow, vec3(s.xy + vec2(cos(a), sin(a)) * d * uShadowPx, s.z - 0.0006));
   }
+  #ifdef PROBE_SHADOW
+  return sum / n * probeShadow(p, spin);
+  #else
   return sum / n;
+  #endif
 }
 #endif
 

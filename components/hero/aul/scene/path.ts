@@ -1,14 +1,18 @@
-/** The one camera move. Every channel is a keyed curve; angles in degrees, distances in metres.
-    sx, sy shift the lens, as on a view camera: the subject moves aside for the words, the verticals stay true. */
+/**
+ * The score of the hero. The entrance runs on seconds, the rest on scroll progress 0..1; both
+ * are pure functions, so the scene and the words over it always agree. Metres and degrees.
+ * sx, sy shift the lens, as on a view camera: the subject moves aside, the verticals stay true.
+ */
 export type Shot = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; fov: number; focus: number; aperture: number; exposure: number; crown: number; door: number; reveal: number; wind: number; sx: number; sy: number };
 type Key = [at: number, shot: Partial<Shot>];
+type Vec3 = readonly [number, number, number];
 
 const REST = {
   wide: { x: 0.1, y: 1.62, z: -7.2, yaw: 3.4, pitch: 7.6, roll: 0, fov: 38, focus: 15, aperture: 0.05, exposure: 0.46, crown: 1, door: 1, reveal: 1, wind: 0.5, sx: 0, sy: 0 },
   tall: { x: 0.5, y: 1.6, z: -6.4, yaw: 10.5, pitch: 9.6, roll: 0, fov: 50, focus: 16, aperture: 0.05, exposure: 0.46, crown: 1, door: 1, reveal: 1, wind: 0.5, sx: 0, sy: 0 },
 } satisfies Record<string, Shot>;
 
-/** Seconds. Under the crown, the felt slides off, the head comes down, the doors part, out into the wind. */
+/** Under the crown, the felt slides off, the head comes down, the doors part, out into the wind. */
 const INTRO = (tall: boolean): Key[] => {
   const sx = tall ? 0 : 0.42, sy = tall ? -0.62 : -0.06;
   return [
@@ -24,19 +28,67 @@ const INTRO = (tall: boolean): Key[] => {
 };
 export const INTRO_SECONDS = 9.2;
 
-/** 0..1 of the pinned scroll: down into the grass, over it, and up to the probe. */
-const SCROLL = (tall: boolean): Key[] => [
-  [0, {}],
-  [0.42, { x: tall ? 0.7 : 0.35, y: 0.7, z: -10.1, yaw: tall ? 12 : 5, pitch: tall ? 6 : 1.5, fov: tall ? 48 : 36, focus: 3.6, aperture: 0.22, exposure: 0.44 }],
-  [0.8, tall ? { x: 1.14, y: 0.42, z: -12.02, yaw: 19, pitch: 2, fov: 40, focus: 1.2, aperture: 0.5, exposure: 0.46 } : { x: 1.2, y: 0.36, z: -12.1, yaw: 11, pitch: -5.5, fov: 30, focus: 1.12, aperture: 0.5, exposure: 0.46 }],
-  [1, tall ? { x: 1.15, y: 0.4, z: -12.06, yaw: 19, pitch: -2, fov: 39 } : { x: 1.21, y: 0.35, z: -12.13, yaw: 11.4, pitch: -7, fov: 30 }],
-];
+/* ------------------------------------------------------- the ground, at true size */
+
+export const isNarrow = (w: number, h: number) => w < 768 || w / h < 0.95;
+/** Phone on its side, small landscape tablet: figures sit beside the probe. */
+export const isLow = (w: number, h: number) => !isNarrow(w, h) && (w < 1000 || h < 520);
+
+/** The planted view. ppu: pixels per 10 cm on the plane of the cut; cx, gy, hz: probe axis, ground line and horizon as shares of the screen. */
+export function groundState(w: number, h: number) {
+  if (isLow(w, h)) return { ppu: Math.min(0.6 * h, 0.27 * w), cx: 0.25, gy: 0.44, hz: 0.33 };
+  return isNarrow(w, h) ? { ppu: Math.min(0.59 * w, 0.34 * h), cx: 0.41, gy: 0.36, hz: 0.24 } : { ppu: Math.min(0.49 * h, 0.305 * w), cx: 0.5, gy: 0.4, hz: 0.29 };
+}
+/** How far the picture rises at the very end, as a share of the screen height. */
+export const SINK = 0.2;
+
+/** Where the sensors sit in the ground, in units of 10 cm from the foot of the probe (from the CAD model). */
+export const SENSORS = { tds: { x: 0.32, y: -0.05 }, ph: { x: 0.82, y: -0.34 }, temp: { x: -0.32, y: -0.44 }, moist: { x: 0, y: -0.6 } } as const;
+/** Scroll progress at which each reading lights up: salts, pH, temperature, moisture. */
+export const LIT_AT = [0.55, 0.62, 0.69, 0.76] as const;
+
+const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** What the probe and the ground are doing at scroll progress p. `hang` is the height the probe hangs at. */
+export function deed(p: number, hang: number) {
+  const fall = inOut(span(p, 0.21, 0.4)), bite = smooth(span(p, 0.42, 0.46)), push = smooth(span(p, 0.48, 0.53)), free = smooth(span(p, 0.17, 0.24));
+  // two pushes of the hand: the blade bites, pauses, then goes in to the skirt
+  const lift = hang + (0.074 - hang) * fall + 0.007 * Math.sin(free * Math.PI) - 0.034 * bite - 0.04 * push;
+  return {
+    free,
+    lift,
+    square: smooth(span(p, 0.19, 0.34)),
+    open: span(p, 0.27, 0.43),
+    electrode: span(p, 0.42, 0.59),
+    roots: span(p, 0.36, 0.62),
+    burst: span(p, 0.415, 0.62),
+    lit: LIT_AT.map((a) => smooth(span(p, a, a + 0.07))) as [number, number, number, number],
+    sink: smooth(span(p, 0.87, 1)),
+  };
+}
+
+const SCROLL = (w: number, h: number, foot: Vec3): Key[] => {
+  const tall = isNarrow(w, h), g = groundState(w, h), fov = 18, [px, py, pz] = foot;
+  const unit = 0.1 / g.ppu; // metres per pixel on the cut
+  const near: Partial<Shot> = { x: px + (0.5 - g.cx) * w * unit, y: py + (g.gy - g.hz) * h * unit, z: pz + (h * unit) / (2 * Math.tan((fov * Math.PI) / 360)), yaw: 0, pitch: 0, fov, focus: (h * unit) / (2 * Math.tan((fov * Math.PI) / 360)), aperture: 0.42, exposure: 0.6, sy: 1 - 2 * g.hz, wind: 0.42 };
+  return [
+    [0, {}],
+    [0.14, { x: tall ? 1.25 : 1.0, y: 0.98, z: -10.1, yaw: tall ? 8 : 7, pitch: tall ? 0 : -2, fov: tall ? 42 : 34, focus: 3.1, aperture: 0.2, exposure: 0.45 }],
+    [0.28, { x: px + 0.04, y: py + 0.4, z: pz + (tall ? 1.3 : 1.2), yaw: 0, pitch: 0, fov: tall ? 36 : 32, focus: 1.2, aperture: 0.4, exposure: 0.5, sy: 0.04 }],
+    [0.44, near],
+    [0.87, near],
+    [1, { y: (near.y ?? 0) - SINK * h * unit }],
+  ];
+};
 
 function curve(keys: Key[], rest: Shot, settle: boolean) {
   const names = Object.keys(rest) as (keyof Shot)[];
-  // Fill gaps by holding the nearest neighbours on a straight line, then ease through them without overshoot.
+  // A channel left out of a key passes through it on its own curve; the ends rest, nothing overshoots.
   const tracks = names.map((n) => {
-    const pts = keys.map(([t, s], i) => [t, s[n] ?? (i === 0 ? rest[n] : i === keys.length - 1 && keys[i][1][n] === undefined ? (settle ? rest[n] : undefined) : undefined)] as [number, number | undefined]).filter((p): p is [number, number] => p[1] !== undefined);
+    const pts = keys.map(([t, s], i) => [t, s[n] ?? (i === 0 || (settle && i === keys.length - 1) ? rest[n] : undefined)] as [number, number | undefined]).filter((p): p is [number, number] => p[1] !== undefined);
     const m = pts.map((p, i) => {
       if (i === 0 || i === pts.length - 1) return 0;
       const a = (p[1] - pts[i - 1][1]) / (p[0] - pts[i - 1][0]);
@@ -52,17 +104,14 @@ function curve(keys: Key[], rest: Shot, settle: boolean) {
       while (i < pts.length - 2 && t > pts[i + 1][0]) i++;
       if (pts.length < 2 || t <= pts[0][0]) { out[names[n]] = pts[0][1]; continue; }
       const [a, b] = [pts[i], pts[i + 1]];
-      const h = b[0] - a[0];
-      const s = Math.min(1, (t - a[0]) / h);
-      const s2 = s * s, s3 = s2 * s;
+      const h = b[0] - a[0], s = Math.min(1, (t - a[0]) / h), s2 = s * s, s3 = s2 * s;
       out[names[n]] = (2 * s3 - 3 * s2 + 1) * a[1] + (s3 - 2 * s2 + s) * h * m[i] + (3 * s2 - 2 * s3) * b[1] + (s3 - s2) * h * m[i + 1];
     }
     return out;
   };
 }
 
-export function makePath(aspect: number) {
-  const tall = aspect < 0.85;
-  const rest: Shot = tall ? REST.tall : REST.wide;
-  return { rest, intro: curve(INTRO(tall), rest, true), scroll: curve(SCROLL(tall), rest, false) };
+export function makePath(w: number, h: number, foot: Vec3) {
+  const rest: Shot = isNarrow(w, h) ? REST.tall : REST.wide;
+  return { rest, intro: curve(INTRO(isNarrow(w, h)), rest, true), scroll: curve(SCROLL(w, h, foot), rest, false) };
 }

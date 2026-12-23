@@ -8,7 +8,7 @@ type Vec3 = [number, number, number];
 type Header = {
   meshes: Entry[];
   grass: { count: number; scale: number; pos: Plane; look: number; lit: number };
-  at: { probe: { p: Vec3; yaw: number }; hearth: Vec3; chimney: Vec3 };
+  at: { probe: { p: Vec3; hang: number }; hearth: Vec3; chimney: Vec3 };
 };
 export type World = {
   meshes: { name: string; geometry: BufferGeometry }[];
