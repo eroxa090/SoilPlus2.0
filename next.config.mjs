@@ -35,7 +35,7 @@ const nextConfig = {
   // lockfile in a parent directory when inferring the tracing root.
   outputFileTracingRoot: __dirname,
   experimental: {
-    optimizePackageImports: ["lucide-react", "framer-motion", "recharts"],
+    optimizePackageImports: ["lucide-react", "motion/react", "recharts"],
   },
   async headers() {
     return [
