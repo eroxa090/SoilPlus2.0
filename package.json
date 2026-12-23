@@ -12,8 +12,8 @@
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
     "@supabase/supabase-js": "^2.104.1",
-    "framer-motion": "^11.11.17",
     "lucide-react": "^0.460.0",
+    "motion": "^15.0.3",
     "next": "^15.1.3",
     "nodemailer": "^10.2.1",
     "react": "^19.0.0",

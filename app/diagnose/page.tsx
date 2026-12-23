@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Camera, Leaf, Loader2, Sparkles, Upload, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import PageHeader from "@/components/PageHeader";

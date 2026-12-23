@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useId, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { DICTS, LANG_COOKIE, type Dict, type Lang } from "@/lib/i18n/dict";
 
 /**

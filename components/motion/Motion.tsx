@@ -13,7 +13,7 @@ import {
   useSpring,
   useTransform,
   type Variants,
-} from "framer-motion";
+} from "motion/react";
 
 /**
  * Small motion kit for the whole site. Every piece honours the OS
