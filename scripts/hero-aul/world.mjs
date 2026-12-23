@@ -1,5 +1,5 @@
 // The aul itself, in metres. Y is up, the door of the first yurt looks down -Z.
-import { Mesh, add, at, clamp, fbm, lerp, mul, noise, norm, range, reseed, rnd, smooth, sub } from "./kit.mjs";
+import { Mesh, add, at, clamp, cross, fbm, lerp, mul, noise, norm, range, reseed, rnd, smooth, sub } from "./kit.mjs";
 
 const TAU = Math.PI * 2;
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -9,7 +9,8 @@ export const YURT = { p: [4.1, 0, -22.6], door: 0.0 - 0.3 }; // the yurt we look
 export const HOUSE = { p: [-12.6, 0, -37], yaw: 0.42, size: [11.4, 2.55, 6.2] };
 export const BARN = { p: [-23.5, 0, -31], yaw: 0.62, size: [7.6, 2.1, 4.4] };
 export const BED = { p: [2.05, 0, -14.1], half: [1.75, 2.7] };
-export const PROBE = { p: [1.62, 0, -13.1], yaw: 0.3 };
+/** The probe goes in on the plane z = PROBE.p[2]; everything nearer to the camera drops away there. */
+export const PROBE = { p: [1.62, 0, -13.1], hang: 0.47, arm: 0.86 };
 export const HEARTH = [0.15, 0, -21.4];
 const roadX = (z) => -2.9 + (z + 7) * 0.05 - 3.2 * Math.pow(Math.max(0, -z - 30) / 60, 2) + 0.35 * Math.sin(z * 0.13);
 
@@ -45,7 +46,7 @@ export function build() {
   reseed(20261);
   const m = {
     terrain: new Mesh((i, M) => (M.mask[i] > 0.5 ? alb.dirt : alb.grass)), soil: new Mesh(alb.soil), white: new Mesh(alb.white), clay: new Mesh(alb.clay), slate: new Mesh(alb.slate),
-    wood: new Mesh(alb.wood), paint: new Mesh(alb.blue), felt: new Mesh(alb.felt), band: new Mesh(alb.band), carved: new Mesh(alb.red), rope: new Mesh(alb.rope), straw: new Mesh(alb.straw), dark: new Mesh(alb.dark), iron: new Mesh(alb.iron), leaf: new Mesh(alb.leaf),
+    wood: new Mesh(alb.wood), paint: new Mesh(alb.blue), felt: new Mesh(alb.felt), band: new Mesh(alb.band), carved: new Mesh(alb.red), rope: new Mesh(alb.rope), straw: new Mesh(alb.straw), dark: new Mesh(alb.dark), iron: new Mesh(alb.iron), leaf: new Mesh(alb.leaf), frontSoil: new Mesh(alb.soil), frontLeaf: new Mesh(alb.leaf), face: new Mesh(alb.soil), curtain: new Mesh([0.5, 0.48, 0.43]),
     inFelt: new Mesh(alb.feltIn, { inside: true }), inWood: new Mesh(alb.red, { inside: true }), inBand: new Mesh(alb.band, { inside: true }), inRug: new Mesh(alb.band, { inside: true }),
   };
   terrain(m); bed(m); firstYurt(m); yurt(m); house(m); barn(m);
@@ -58,39 +59,72 @@ function terrain(m) {
   // Vertices crowd where the camera walks and thin out toward the horizon.
   const wx = (u) => { const t = u * 2 - 1; return 1 + 13 * t + 420 * Math.sign(t) * Math.pow(Math.abs(t), 6); };
   const wz = (v) => 5 - 46 * v - 600 * Math.pow(v, 7);
-  m.terrain.grid(180, 230, (u, v) => { const x = wx(u), z = wz(v); return [x, heightAt(x, z) - 0.09 * (1 - smooth(-0.35, -0.05, bedDist(x, z))), z]; }, { uv: (u, v, p) => [p[0], p[2]], mask: (u, v, p) => dirtAt(p[0], p[2]) });
+  m.terrain.grid(180, 230, (u, v) => { const x = wx(u), z = wz(v); return [x, heightAt(x, z) - 0.09 * (1 - smooth(-0.35, -0.05, bedDist(x, z))), z]; }, { uv: (u, v, p) => [p[0], p[2]], mask: (u, v, p) => dirtAt(p[0], p[2]), skip: (u, v) => bedDist(wx(u), wz(v)) < -0.32 });
 }
 
 function bed(m) {
-  const [cx, , cz] = BED.p, [hx, hz] = BED.half, ridge = (x) => 0.5 - 0.5 * Math.cos((x - cx) / 0.58 * TAU);
-  const h = (x, z) => {
+  const [cx, , cz] = BED.p, [hx, hz] = BED.half, [px, , pz] = PROBE.p, ridge = (x) => 0.5 - 0.5 * Math.cos((x - cx) / 0.58 * TAU);
+  const rough = (x, z) => {
     const e = smooth(0.12, -0.22, bedDist(x, z) + 0.07 * noise(x * 3, z * 3, 5));
     const c = 0.03 * fbm(x * 5, z * 5, 1, 3) + 0.024 * Math.abs(noise(x * 13, z * 13, 4)) + 0.012 * noise(x * 31, z * 31, 6);
     return heightAt(x, z) - 0.03 + e * (0.03 + 0.085 * ridge(x + 0.05 * noise(z * 1.4, 3)) + c);
   };
-  m.soil.grid(96, 148, (u, v) => { const x = cx + (u * 2 - 1) * (hx + 0.2), z = cz + (v * 2 - 1) * (hz + 0.2); return [x, h(x, z), z]; }, { flip: true, uv: (u, v, p) => [p[0], p[2]], mask: (u, v, p) => ridge(p[0]) * 0.6 });
-  for (let i = 0; i < 330; i++) { // clods
-    const near = i < 230, x = near ? PROBE.p[0] + range(-0.95, 0.95) : cx + range(-hx, hx), z = near ? PROBE.p[2] + range(-0.8, 1.2) : cz + range(-hz, hz);
-    if (bedDist(x, z) > -0.05 || Math.hypot(x - PROBE.p[0], z - PROBE.p[2]) < 0.09) continue;
-    const r = 0.008 + 0.03 * Math.pow(rnd(), 3), s = rnd() * 99, y = h(x, z) + r * 0.25;
-    m.soil.grid(7, 5, (u, v) => { const a = u * TAU, b = (v - 0.5) * Math.PI, d = [Math.cos(a) * Math.cos(b), Math.sin(b) * 0.75, Math.sin(a) * Math.cos(b)], k = r * (1 + 0.55 * noise(d[0] * 1.7 + s, d[1] * 1.7, d[2] * 1.7)); return [x + d[0] * k, y + d[1] * k, z + d[2] * k]; }, { flip: true, wrapU: true, mask: 0.7 + 0.3 * rnd() });
+  const base = heightAt(px, pz) + 0.055; // raked level where the probe goes in
+  const h = (x, z) => { const near = 1 - smooth(0.2, 0.62, Math.hypot((x - px) * 0.8, (z - pz) * 1.1)); return lerp(rough(x, z), base + 0.006 * noise(x * 13, z * 13, 4) + 0.004 * noise(x * 41, z * 41, 9), near); };
+  PROBE.p[1] = base;
+  const x0 = cx - hx - 0.2, x1 = cx + hx + 0.2, z0 = cz - hz - 0.2, z1 = cz + hz + 0.2;
+  // columns crowd round the probe, where the ground is seen from half a metre
+  const cols = []; for (let i = 0; i <= 120; i++) { const t = i / 120 * 2 - 1, w = t * 0.45 + Math.sign(t) * Math.pow(Math.abs(t), 3) * 3.1; cols.push(px + w); }
+  const U = cols.filter((x) => x > x0 && x < x1); U.unshift(x0); U.push(x1);
+  const X = (u) => U[Math.min(U.length - 1, Math.round(u * (U.length - 1)))], opt = { flip: true, uv: (u, v, p) => [p[0], p[2]], mask: (u, v, p) => ridge(p[0]) * 0.6 };
+  m.soil.grid(U.length - 1, 84, (u, v) => { const x = X(u), z = lerp(pz, z0, Math.pow(v, 1.8)); return [x, h(x, z), z]; }, { ...opt, flip: false });
+  m.frontSoil.grid(U.length - 1, 74, (u, v) => { const x = X(u), z = lerp(pz, z1, Math.pow(v, 1.6)); return [x, h(x, z), z]; }, opt);
+  // the cut: hangs from the very edge the front half breaks away from; uv in decimetres from the probe, as the CAD model
+  m.face.grid(U.length - 1, 16, (u, v) => { const x = X(u); return [x, h(x, pz) - v * v * 0.62, pz]; }, { flip: true, uv: (u, v, p) => [(p[0] - px) * 10, (p[1] - base) * 10], mask: (u, v) => 1 - v });
+  const side = (z) => (z > pz ? [m.frontSoil, m.frontLeaf] : [m.soil, m.leaf]);
+  for (let i = 0; i < 420; i++) { // clods
+    const near = i < 300, x = near ? px + range(-0.95, 0.95) : cx + range(-hx, hx), z = near ? pz + range(-1.2, 1.1) : cz + range(-hz, hz);
+    const r = 0.007 + 0.028 * Math.pow(rnd(), 3) * (Math.hypot(x - px, z - pz) < 0.35 ? 0.4 : 1), sd = rnd() * 99;
+    if (bedDist(x, z) > -0.05 || Math.hypot(x - px, z - pz) < 0.11 || Math.abs(z - pz) < r * 1.6) continue;
+    const y = h(x, z) + r * 0.25;
+    side(z)[0].grid(7, 5, (u, v) => { const a = u * TAU, b = (v - 0.5) * Math.PI, d = [Math.cos(a) * Math.cos(b), Math.sin(b) * 0.75, Math.sin(a) * Math.cos(b)], k = r * (1 + 0.55 * noise(d[0] * 1.7 + sd, d[1] * 1.7, d[2] * 1.7)); return [x + d[0] * k, y + d[1] * k, z + d[2] * k]; }, { flip: true, wrapU: true, mask: 0.7 + 0.3 * rnd() });
   }
   for (let row = -2; row <= 3; row++) for (let k = 0; k < 13; k++) { // young maize on the ridges
-    const x = cx + (row - 0.5) * 0.58 + range(-0.04, 0.04), z = cz - hz + 0.25 + k * 0.415 + range(-0.05, 0.05);
-    if (Math.abs(x - cx) > hx - 0.1 || Math.hypot(x - PROBE.p[0], z - PROBE.p[2]) < 0.24 || rnd() < 0.12) continue;
-    maize(m, [x, h(x, z) - 0.01, z], range(0.2, 0.36));
+    const x = cx + (row - 0.5) * 0.58 + range(-0.04, 0.04), z = cz - hz + 0.25 + k * 0.415 + range(-0.05, 0.05), skip = rnd() < 0.12;
+    if (skip || Math.abs(x - cx) > hx - 0.1 || Math.hypot(x - px, z - pz) < 0.36 || (z > pz - 0.1 && Math.abs(x - px) < 0.5)) continue;
+    maize(side(z)[1], [x, h(x, z) - 0.01, z], range(0.2, 0.36), Math.hypot(x - px, z - pz) < 0.75);
   }
-  PROBE.p[1] = h(PROBE.p[0], PROBE.p[2]);
+  maize(m.leaf, [px - 0.142, base - 0.008, pz - 0.022], 0.16, true); maize(m.leaf, [px + 0.155, base - 0.008, pz - 0.03], 0.19, true); // their roots show in the cut
+  for (let i = 0; i < 260; i++) { // a thread of dry weeds along the edge
+    const x = px + range(-0.6, 0.6), z = pz - 0.004 - 0.2 * Math.pow(rnd(), 1.6), L = range(0.01, 0.045), a = rnd() * TAU, d = [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.3], y = h(x, z) - 0.003; if (Math.abs(x - px) < 0.065) continue;
+    m.straw.strip([[x, y, z], add([x, y, z], mul(d, L * 0.6)), add([x, y, z], [d[0] * L * 1.5, L * 0.85, d[2] * L * 1.5])], (t) => 0.0011 * (1.1 - t), { side: [1, 0, 0.2], mask: rnd(), normal: [0, 0.5, 0.86] });
+  }
+  post(m, base);
 }
-function maize(m, p, H) {
-  const lean = [range(-0.1, 0.1), 0, range(-0.1, 0.1)], top = add(p, [lean[0] * H, H * 0.62, lean[2] * H]);
-  m.leaf.tube([p, add(p, mul(sub(top, p), 0.5)), top], (t) => [lerp(0.0075, 0.004, t), lerp(0.0075, 0.004, t)], { sides: 5, mask: 0.8, cap: false });
+
+/** бақан: the forked pole that stands by every yurt. The probe hangs from its arm on a leather strap. */
+function post(m, g) {
+  const [px, , pz] = PROBE.p, X = px + 0.31, Z = pz - 0.11, arm = g + PROBE.arm;
+  const p = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push([X + 0.018 * Math.sin(t * 4.2) + 0.012 * noise(t * 5, 3), g - 0.25 + t * 1.5, Z + 0.012 * noise(t * 5, 7)]); }
+  m.wood.tube(p, (t) => { const k = 0.036 * (1.12 - 0.28 * t) * (1 + 0.1 * noise(t * 9, 2) + 0.16 * Math.exp(-Math.pow((t - 0.62) / 0.03, 2))); return [k, k]; }, { sides: 14, wobble: 0.13, mask: 0.62 });
+  for (const s of [-1, 1]) m.wood.tube([0, 1, 2, 3, 4].map((i) => { const t = i / 4, q = p[14]; return [q[0] + s * 0.085 * Math.pow(t, 0.8), q[1] - 0.03 + t * 0.2, q[2] + 0.01 * s * t]; }), (t) => { const k = 0.026 * (1.05 - 0.35 * t); return [k, k]; }, { sides: 10, wobble: 0.14, mask: 0.62 });
+  m.wood.tube([0, 1, 2, 3, 4, 5, 6].map((i) => { const t = i / 6; return [lerp(X + 0.06, px - 0.055, t), arm + 0.012 * Math.sin(t * 3) - 0.004, lerp(Z + 0.03, pz, t)]; }), (t) => { const k = 0.0165 * (1.15 - 0.25 * t); return [k, k]; }, { sides: 10, wobble: 0.12, mask: 0.5 });
+  { const r = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU * 2.6; r.push([X + Math.cos(a) * 0.043, arm - 0.028 + i / 26 * 0.052, Z + 0.004 + Math.sin(a) * 0.043]); } m.rope.tube(r, 0.0055, { sides: 5, wobble: 0.3 }); }
+  m.band.grid(26, 5, (u, v) => { const a = u * TAU; return [X + 0.006 + Math.sin(a) * 0.0415, g + 0.5 + v * 0.115 + 0.012 * Math.sin(a), Z + Math.cos(a) * 0.0415]; }, { wrapU: true, uv: (u, v) => [u * 3, v + 2], mask: 0.3 });
+  for (let k = 0; k < 9; k++) { const x = X + range(-0.012, 0.03), y = g + 0.51, z = Z + 0.042; m.band.strip([[x, y, z], [x + range(-0.004, 0.004), y - 0.04, z + 0.004], [x + range(-0.01, 0.01), y - 0.085, z + 0.002]], 0.0016, { side: [1, 0, 0], mask: 0.3, normal: [0, 0, 1] }); }
+}
+
+function maize(M, p, H, fine = false) {
+  const seg = fine ? 16 : 8, lean = [range(-0.1, 0.1), 0, range(-0.1, 0.1)], top = add(p, [lean[0] * H, H * 0.62, lean[2] * H]), r = fine ? 0.7 : 1;
+  M.tube([p, add(p, mul(sub(top, p), 0.5)), top], (t) => [lerp(0.0075, 0.0032, t) * r, lerp(0.0075, 0.0032, t) * r], { sides: fine ? 9 : 5, mask: 0.8, cap: false });
   const n = 5 + Math.floor(rnd() * 3), a0 = rnd() * TAU;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.7) / n, a = a0 + i * Math.PI + range(-0.5, 0.5), L = H * lerp(0.62, 0.85, Math.sin(t * 2.4)) * range(0.8, 1.1), o = add(p, mul(sub(top, p), t)), d = [Math.cos(a), 0, Math.sin(a)], rise = lerp(0.5, 1.3, t), droop = lerp(1.5, 0.9, t);
-    const path = []; for (let k = 0; k <= 8; k++) { const s = k / 8; path.push(add(o, [d[0] * L * s, L * (rise * s - droop * s * s) * 0.75, d[2] * L * s])); }
-    const side = norm([-d[2], range(-0.25, 0.25), d[0]]), tone = range(0, 1);
-    for (const e of [-1, 1]) { const sd = norm(add(mul(side, e), [0, 0.35, 0])), w = (s) => 0.0125 * Math.pow(Math.sin(Math.PI * clamp(s * 0.9 + 0.08)), 0.75) * (0.7 + H * 1.3); m.leaf.strip(path.map((q, k) => add(q, mul(sd, w(k / 8)))), w, { side: sd, mask: tone }); } // folded along the midrib
+  for (let i = 0; i <= n; i++) {
+    const last = i >= n - 1, t = last ? 0.97 : (i + 0.7) / n, a = a0 + i * Math.PI + range(-0.5, 0.5), L = H * (last ? range(0.4, 0.55) : lerp(0.62, 0.85, Math.sin(t * 2.4)) * range(0.8, 1.1)), o = add(p, mul(sub(top, p), t)), d = [Math.cos(a) * (last ? 0.45 : 1), 0, Math.sin(a) * (last ? 0.45 : 1)], rise = last ? 1.7 : lerp(0.5, 1.3, t), droop = last ? 0.7 : lerp(1.5, 0.9, t), roll = range(-0.4, 0.4);
+    const path = []; for (let k = 0; k <= seg; k++) { const s = k / seg; path.push(add(o, [d[0] * L * s, L * (rise * s - droop * s * s) * 0.75, d[2] * L * s])); }
+    const tone = range(0, 1), w = (s) => 0.0125 * Math.pow(Math.sin(Math.PI * clamp(s * 0.9 + 0.08)), 0.75) * (0.7 + H * 1.3) * (last ? 0.62 * (0.25 + 0.75 * smooth(0, 0.4, s)) : 1) * r;
+    for (const e of [-1, 1]) { // folded along the midrib, turning a little toward the tip
+      const b = M.count; for (let k = 0; k <= seg; k++) { const s = k / seg, tw = roll * s, side = norm([-d[2], tw, d[0]]), sd = norm(add(mul(side, e), [0, 0.35 * (1 - s * 0.6), 0])), T = norm(sub(path[Math.min(seg, k + 1)], path[Math.max(0, k - 1)])), N = norm(cross(sd, T)); for (const f of [0, 1]) { M.pos.push(...add(path[k], mul(sd, w(s) * 2 * f))); M.nor.push(...N); M.uv.push(s, 0.5 + e * f * 0.5); M.mask.push(tone); } if (k) { const q = b + k * 2 - 2; M.idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    }
   }
 }
 
@@ -206,14 +240,21 @@ function house(m) {
   const win = (x, y, ww, wh, side, dd) => {
     const f = (q) => (side ? B([dd + q[2], y + q[1], x - q[0]]) : B([x + q[0], y + q[1], dd + q[2]])), P = m.paint;
     const bar = (size, o, r = 0.008) => P.block(size, { place: (q) => f(add(q, o)), r, step: 0.3, mask: rnd(), wobble: r > 0.006 ? 0.004 : 0 });
-    m.dark.block([ww, wh, 0.03], { place: (q) => f(add(q, [0, 0, 0.02])), r: 0.002, step: 0.3, faces: "Z", mask: 0.5 });
+m.dark.block([ww, wh, 0.03], { place: (q) => f(add(q, [0, 0, 0.012])), r: 0.002, step: 0.3, faces: "Z", mask: 0.9 });
+    m.curtain.grid(30, 4, (u, v) => f([(u - 0.5) * ww, wh / 2 - 0.12 - v * wh * 0.42, 0.016 + 0.01 * Math.sin(u * 40 + v)]), { flip: true, uv: (u, v) => [u * ww, v], mask: (u, v) => v });
     for (const s of [-1, 1]) { bar([0.09, wh + 0.2, 0.06], [s * (ww / 2 + 0.03), 0, 0.055]); bar([ww + 0.3, 0.1, 0.075], [0, s * (wh / 2 + 0.05), 0.06]); for (let i = 0; i < 3; i++) bar([0.135, wh + 0.08, 0.025], [s * (ww / 2 + 0.17 + i * 0.14), 0, 0.05 + 0.004 * rnd()], 0.003); }
     bar([0.05, wh, 0.045], [ww * 0.12, 0, 0.045], 0.005); bar([ww, 0.04, 0.045], [0, wh * 0.18, 0.045], 0.005);
   };
   win(-3.9, 1.38, 0.95, 1.12, 0, d / 2); win(-1.35, 1.38, 0.95, 1.12, 0, d / 2); win(3.9, 1.38, 0.95, 1.12, 0, d / 2); win(0.5, 1.38, 0.8, 1.02, 1, w / 2);
-  const px = 1.35, plank = (size, o) => m.wood.block(size, { place: (q) => B(add(q, o)), r: 0.004, step: 0.5, mask: rnd(), wobble: 0.004 }); // plank porch
-  for (let i = 0; i < 9; i++) { const z = d / 2 + 0.08 + i * 0.145; plank([0.03, 2.25, 0.142], [px - 0.86, 1.12, z]); plank([0.03, 2.25, 0.142], [px + 0.86, 1.12, z]); if (i < 2 || i > 6) plank([0.185, 2.3, 0.03], [px - 0.8 + i * 0.2, 1.15, d / 2 + 1.3]); if (i < 5) plank([0.19, 1.98, 0.035], [px - 0.4 + i * 0.2, 1.0, d / 2 + 1.24]); }
-  m.slate.grid(60, 5, (u, v) => B([px + (u - 0.5) * 2.2, 2.66 - v * 0.42 + 0.022 * Math.cos(u * 2.2 / 0.15 * TAU) + 0.01 * noise(u * 5, v * 3), d / 2 + v * 1.62 - 0.05]), { flip: true, uv: (u, v) => [u * 2.2, v * 1.6 + 7], mask: 0.4 });
+  // the door: planks in a painted frame, a slate canopy on two struts, a step and a bench
+  const px = 1.35, zf = d / 2 + 0.045, plank = (M, size, o, r = 0.004) => M.block(size, { place: (q) => B(add(q, o)), r, step: 0.5, mask: rnd(), wobble: 0.003 });
+  for (let i = 0; i < 6; i++) plank(m.wood, [0.152, 1.98, 0.035], [px - 0.39 + i * 0.156, 1.12, zf]);
+  for (const y of [0.5, 1.75]) plank(m.wood, [0.92, 0.11, 0.03], [px, y, zf + 0.03]); plank(m.iron, [0.03, 0.16, 0.03], [px + 0.37, 1.1, zf + 0.04]);
+  for (const s of [-1, 1]) plank(m.paint, [0.12, 2.14, 0.07], [px + s * 0.53, 1.17, zf + 0.015], 0.008); plank(m.paint, [1.3, 0.14, 0.085], [px, 2.2, zf + 0.02], 0.008);
+  for (const s of [-1, 1]) { m.wood.tube([B([px + s * 0.78, 1.72, d / 2]), B([px + s * 0.78, 2.27, d / 2 + 0.72])], [0.03, 0.035], { sides: 4, hard: true }); m.wood.tube([B([px + s * 0.78, 2.42, d / 2 - 0.05]), B([px + s * 0.78, 2.25, d / 2 + 0.88])], [0.03, 0.035], { sides: 4, hard: true }); }
+  m.slate.grid(84, 4, (u, v) => B([px + (u - 0.5) * 1.95, 2.5 - v * 0.2 + 0.02 * Math.cos(u * 1.95 / 0.15 * TAU), d / 2 + v * 0.98 - 0.05]), { flip: true, uv: (u, v) => [u * 1.95, v + 7], mask: 0.45 });
+  m.clay.block([1.5, 0.26, 0.8], { place: (q) => B(add(q, [px, 0.05, d / 2 + 0.4])), r: 0.06, step: 0.25, wobble: 0.03, mask: 0.5 });
+  plank(m.wood, [1.7, 0.05, 0.32], [-2.6, 0.5, d / 2 + 0.62], 0.012); for (const s of [-1, 1]) plank(m.wood, [0.07, 0.5, 0.26], [-2.6 + s * 0.65, 0.25, d / 2 + 0.62], 0.01);
   // шифер: corrugated slate, sheets lapped course over course, ridge a little swaybacked
   const over = 0.42, L = w + over * 2, rise = 1.62, run = d / 2 + over, waves = Math.round(L / 0.15);
   for (const s of [-1, 1]) for (let c = 0; c < 3; c++) m.slate.grid(waves * 4, 3, (u, v) => { const t = (c + v * 1.06) / 3, x = (u - 0.5) * L, sheet = Math.floor(u * L / 1.13); return B([x, h + 0.08 + rise * (1 - t) - 0.02 * c + 0.024 * Math.cos(u * waves * TAU) - 0.09 * Math.cos(x / L * Math.PI) * (1 - t * 0.6) + 0.02 * noise(sheet * 3.1, c, s) + 0.012 * v - 0.07 * t, s * run * t]); }, { flip: s > 0, uv: (u, v) => [u * L + s * 20, (c + v) * 1.2], mask: (u) => 0.5 + 0.5 * noise(Math.floor(u * L / 1.13) * 7.7, c * 3.3, s * 5) });
@@ -304,15 +345,15 @@ export function grass() {
   const out = [], put = (x, z, kind, s) => {
     const d = dirtAt(x, z); if (rnd() < smooth(0.12, 0.6, d)) return;
     if (bedDist(x, z) < 0.12 || Math.hypot(x, z) < 3.3 || Math.hypot(x - YURT.p[0], z - YURT.p[2]) < 3.18 || boxDist(x, z, HOUSE) < 0.15 || boxDist(x, z, BARN) < 0.1) return;
-    const walk = Math.min(segDist(x, z, [0.35, -7.4], [0.6, -10.6]), segDist(x, z, [0.6, -10.6], [1.25, -12.2])); if (walk < (kind ? 1.15 : 0.32)) return; // the camera passes here
+    const walk = Math.min(segDist(x, z, [0.35, -7.4], [0.95, -10.2]), segDist(x, z, [0.95, -10.2], [1.6, -12.4])); if (walk < (kind ? 1.15 : 0.32)) return; // the camera passes here
     const patch = 0.5 + fbm(x * 0.22, z * 0.22, 9, 3);
-    out.push({ p: [x, heightAt(x, z) - 0.012, z], rot: rnd(), s: s * lerp(0.55, 1.2, clamp(patch)) * range(0.7, 1.25) * lerp(1, 0.5, d), tint: clamp(patch * 0.6 + rnd() * 0.4), kind });
+    out.push({ p: [x, heightAt(x, z) - 0.012, z], rot: rnd(), s: s * lerp(0.5, 1.2, clamp(patch * 0.6 + 0.4 * (0.5 + noise(x * 1.5, z * 1.5, 14)))) * range(0.6, 1.35) * lerp(1, 0.5, d), tint: clamp(patch * 0.35 + 0.3 * (0.5 + 0.8 * noise(x * 0.9, z * 0.9, 21)) + rnd() * 0.5 - 0.06), kind });
   };
   for (let i = 0; i < 30000; i++) { // polar scatter from the resting camera: constant count per ring
     const r = 1.2 + 62 * Math.pow(rnd(), 1.75), a = range(-0.82, 0.82), x = Math.sin(a) * r, z = -6.2 - Math.cos(a) * r;
     put(x, z, noise(x * 0.16, z * 0.16, 31) > 0.08 && rnd() < 0.15 ? 1 : 0, 1 + 0.012 * r);
   }
-  for (let i = 0; i < 4200; i++) put(range(-5.5, 5.5), range(-8.4, -3.1), rnd() < 0.05 ? 1 : 0, 0.9);
+  for (let i = 0; i < 5600; i++) put(range(-5.5, 5.5), range(-9.4, -3.1), rnd() < 0.13 ? 1 : 0, 0.95);
   for (let i = 0; i < 6500; i++) put(BED.p[0] + range(-3.6, 3.4), BED.p[2] + range(-3.6, 4.6), rnd() < 0.1 ? 1 : 0, 0.85);
   for (let i = 0; i < 700; i++) { const a = rnd() * TAU, r = 3.2 + rnd() * 0.35; put(YURT.p[0] + Math.sin(a) * r, YURT.p[2] + Math.cos(a) * r, 0, 1.1); }
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } // shuffled, so any prefix is an even thinning

@@ -70,6 +70,7 @@ export class Mesh {
   /** Pole or rope along a path. section(t) gives [half width, half height]; hard makes a squared timber. */
   tube(path, section, { sides = 6, hard = false, mask = rnd(), wobble = 0, up = [0, 1, 0], cap = true, uv0 = rnd() * 9 } = {}) {
     const n = path.length, sec = typeof section === "function" ? section : () => (Array.isArray(section) ? section : [section, section]);
+    { const d = norm(sub(path[n - 1], path[0])); if (Math.abs(dot(d, up)) > 0.94) up = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]; } // a pole needs a reference across it, or it twists
     const rings = [], frames = []; let len = 0; const L = [0];
     for (let i = 1; i < n; i++) { len += Math.hypot(...sub(path[i], path[i - 1])); L.push(len); }
     for (let i = 0; i < n; i++) {

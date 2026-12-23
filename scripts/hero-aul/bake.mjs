@@ -8,7 +8,7 @@ import { Worker } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import { build, grass, CHIMNEY, HEARTH, PROBE } from "./world.mjs";
 import { readHDR } from "./hdr.mjs";
-import { loadProbe } from "./probe.mjs";
+import { buildProbe } from "./probe.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here, "../../public/hero-aul/aul.bin");
 const rays = Number(process.argv[2] ?? 256), t0 = Date.now(), D = Math.PI / 180;
@@ -23,16 +23,17 @@ for (let y = 0; y < full.h; y++) for (let x = 0; x < full.w; x++) { const i = (M
 
 /* ---- gather */
 const meshes = build(), names = Object.keys(meshes), blades = grass();
-const probe = loadProbe(PROBE); meshes.probe = probe; names.push("probe");
+Object.assign(meshes, buildProbe(PROBE)); names.push("probe", "electrode", "strap");
 const total = names.reduce((s, k) => s + meshes[k].count, 0) + blades.length;
 const sab = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT));
 const pos = sab(Float32Array, total * 3), nor = sab(Float32Array, total * 3), alb = sab(Float32Array, total * 3), inside = sab(Uint8Array, total), open = sab(Uint8Array, total);
 const [A, B, prevA, prevB] = [0, 0, 0, 0].map(() => sab(Float32Array, total * 3)), sunVis = sab(Float32Array, total);
 const span = {}, faces = []; let base = 0;
 for (const k of names) {
-  const M = meshes[k]; span[k] = base; pos.set(M.pos, base * 3); nor.set(M.nor, base * 3);
-  for (let i = 0; i < M.count; i++) { const a = typeof M.albedo === "function" ? M.albedo(i, M) : M.albedo; alb.set(a, (base + i) * 3); inside[base + i] = M.opts.inside ? 1 : 0; open[base + i] = k === "leaf" || k === "straw" ? 1 : 0; }
-  for (const i of M.idx) faces.push(i + base); base += M.count;
+  const M = meshes[k], put = M.opts.place; span[k] = base; pos.set(M.pos, base * 3); nor.set(M.nor, base * 3);
+  if (put) { const o = put([0, 0, 0]); for (let i = 0; i < M.count; i++) { const at = (base + i) * 3; pos.set(put(M.pos.slice(i * 3, i * 3 + 3)), at); nor.set(put(M.nor.slice(i * 3, i * 3 + 3)).map((v, c) => v - o[c]), at); } }
+  for (let i = 0; i < M.count; i++) { const a = typeof M.albedo === "function" ? M.albedo(i, M) : M.albedo; alb.set(a, (base + i) * 3); inside[base + i] = M.opts.inside ? 1 : 0; open[base + i] = /leaf|straw/i.test(k) ? 1 : 0; }
+  if (k !== "face") for (const i of M.idx) faces.push(i + base); base += M.count;
 }
 span.grass = base; blades.forEach((g, i) => { pos.set([g.p[0], g.p[1] + 0.16 * g.s, g.p[2]], (base + i) * 3); nor.set([0, 1, 0], (base + i) * 3); });
 const idx = sab(Uint32Array, faces.length); idx.set(faces);
@@ -65,7 +66,7 @@ for (const k of names) {
   const M = meshes[k], b = span[k], count = M.count, scale = M.opts.inside ? 1 : 4;
   const N = Array.from({ length: count }, (_, i) => oct(M.nor[i * 3], M.nor[i * 3 + 1], M.nor[i * 3 + 2]));
   const e = { name: k, count, scale, pos: plane16((i, c) => M.pos[i * 3 + c], count, 3), nor: plane8((i, c) => N[i][c], count, 2), mask: plane8((i) => Math.round(Math.min(1, Math.max(0, M.mask[i])) * 255), count, 1), lit: plane8((i, c) => enc(A[(b + i) * 3 + c], scale), count, 3) };
-  if (k !== "terrain" && k !== "soil") e.uv = plane16((i, c) => M.uv[i * 2 + c], count, 2);
+  if (!["terrain", "soil", "frontSoil"].includes(k)) e.uv = plane16((i, c) => M.uv[i * 2 + c], count, 2);
   if (M.opts.inside) e.day = plane8((i, c) => enc(B[(b + i) * 3 + c], scale), count, 3);
   const bytes = []; let last = 0; for (const i of M.idx) { let d = i - last; last = i; d = d < 0 ? -d * 2 - 1 : d * 2; while (d > 127) { bytes.push((d & 127) | 128); d >>>= 7; } bytes.push(d); }
   e.idx = { at: push(Uint8Array.from(bytes)), bytes: bytes.length, count: M.idx.length }; header.meshes.push(e);
