@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
     >
       {sentTo ? (
         <div className="space-y-4">
-          <div role="status" className="flex items-start gap-2 rounded-md border-2 border-leaf-600/40 bg-leaf-50 p-3 text-sm text-leaf-800">
+          <div role="status" className="flex items-start gap-2 rounded-md border border-leaf-600/40 bg-leaf-50 p-3 text-sm text-leaf-800">
             <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {t.sentBefore} <b>{sentTo}</b> {t.sentAfter}
@@ -77,13 +77,13 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="input border-2"
+              className="input"
               autoComplete="email"
             />
           </Field>
 
           {error && (
-            <div role="alert" className="flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>

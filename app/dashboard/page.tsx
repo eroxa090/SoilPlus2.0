@@ -12,7 +12,7 @@ import { DASHBOARD } from "@/lib/i18n/pages/dashboard";
 
 export default function DashboardPage() {
   const { latest, history, status, ip } = useSensor();
-  const { lang, t: tc } = useLang();
+  const { lang } = useLang();
   const t = DASHBOARD[lang];
 
   const series = useMemo(() => {
@@ -30,20 +30,18 @@ export default function DashboardPage() {
   }, [history]);
 
   return (
-    <main className="mx-auto max-w-[1280px] px-5 pb-24 pt-10 sm:px-8">
+    <main className="wrap pb-20">
       <PageHeader
-        home={tc.common.home}
-        crumb={t.crumb}
-        eyebrow={t.eyebrow}
+        place="dashboard"
         title={t.title}
         lead={t.lead}
         aside={
-          <div className="flex items-center gap-2 rounded-md bg-ink-900 px-3.5 py-2 font-mono text-xs text-paper/80">
+          <div className="flex items-center gap-2 rounded-md bg-ink-900/80 px-3.5 py-2 font-mono text-sm">
             <Activity className="h-3.5 w-3.5 text-leaf-300" />
             {t.samples(history.length.toString().padStart(3, "0"))}
             {ip && (
               <>
-                <span className="text-paper/30">/</span>
+                <span className="text-[#FBF4E6]/40">/</span>
                 {ip}
               </>
             )}
@@ -52,15 +50,15 @@ export default function DashboardPage() {
       />
 
       {status !== "connected" && (
-        <Reveal className="mt-8 flex flex-col items-start gap-4 rounded-md border-2 border-dashed border-amber-500/60 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <Reveal className="mt-8 flex flex-col items-start gap-4 rounded-md bg-amber-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <WifiOff className="mt-1 h-5 w-5 shrink-0 text-amber-600" strokeWidth={2} />
             <div>
-              <p className="font-display text-lg uppercase tracking-wide text-ink-900">{t.offlineTitle}</p>
-              <p className="mt-0.5 text-sm text-ink-700">{t.offlineBody}</p>
+              <p className="text-xl font-extrabold">{t.offlineTitle}</p>
+              <p className="mt-0.5 text-ink-700">{t.offlineBody}</p>
             </div>
           </div>
-          <Link href="/connect" className="btn btn-stamp">
+          <Link href="/connect" className="btn btn-ember">
             <Radio className="h-4 w-4" strokeWidth={2.5} />
             {t.connect}
           </Link>
@@ -89,13 +87,12 @@ export default function DashboardPage() {
 
       {/* Next actions */}
       <StaggerList ordered className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {t.actions.map((a, i) => (
+        {t.actions.map((a) => (
           <StaggerItem key={a.href}>
             <Link href={a.href} className="card card-hover group flex h-full flex-col gap-3 p-6">
-              <span className="font-stamp text-3xl text-ink-300 transition-colors group-hover:text-stamp-500">{i + 1}</span>
-              <h2 className="text-2xl uppercase text-ink-900">{a.title}</h2>
-              <p className="text-sm text-ink-500">{a.desc}</p>
-              <span className="link-quiet mt-auto pt-2 text-sm">
+              <h2 className="text-[28px]">{a.title}</h2>
+              <p className="text-ink-500">{a.desc}</p>
+              <span className="link-quiet mt-auto pt-2">
                 {a.cta}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
               </span>

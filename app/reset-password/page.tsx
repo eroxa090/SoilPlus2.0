@@ -84,7 +84,7 @@ function ResetInner() {
     >
       {!token ? (
         <div className="space-y-4">
-          <div role="alert" className="flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+          <div role="alert" className="flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{t.resetNoToken}</span>
           </div>
@@ -104,7 +104,7 @@ function ResetInner() {
               }}
               required
               minLength={8}
-              className="input border-2"
+              className="input"
               autoComplete="new-password"
             />
             <span className="mt-1 block text-xs text-ink-500">{t.resetHint}</span>
@@ -119,13 +119,13 @@ function ResetInner() {
               }}
               required
               minLength={8}
-              className="input border-2"
+              className="input"
               autoComplete="new-password"
             />
           </Field>
 
           {error && (
-            <div role="alert" className="flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 {error}{" "}

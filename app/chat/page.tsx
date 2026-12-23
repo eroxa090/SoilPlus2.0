@@ -15,7 +15,7 @@ type Msg = { role: "user" | "assistant"; content: string; ts: number };
 
 export default function ChatPage() {
   const { latest, status, ip } = useSensor();
-  const { lang, t: tc } = useLang();
+  const { lang } = useLang();
   const t = CHAT[lang];
   const [cropId, setCropId] = useState<string>("");
   const [areaM2, setAreaM2] = useState<number>(0);
@@ -104,12 +104,9 @@ export default function ChatPage() {
   const live = status === "connected";
 
   return (
-    <main className="mx-auto max-w-[1280px] px-5 pb-24 pt-10 sm:px-8">
+    <main className="wrap pb-20">
       <PageHeader
-        photo="steppe"
-        home={tc.common.home}
-        crumb={t.crumb}
-        eyebrow={t.eyebrow}
+        place="chat"
         title={t.title}
         lead={t.lead}
         aside={
@@ -130,48 +127,30 @@ export default function ChatPage() {
                 </>
               )}
             </span>
-            {ip && <span className="font-mono text-xs text-ink-500">{ip}</span>}
+            {ip && <span className="text-sm text-[#E6DAC5]">{ip}</span>}
           </div>
         }
       />
 
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        {/* Chat column — a field notebook */}
-        <Reveal className="stitch flex flex-col overflow-hidden rounded-md bg-white shadow-soft">
-          {/* Context strip */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-ink-900 px-6 py-3 font-mono text-xs text-paper/70">
-            <span className="font-display text-xs uppercase tracking-[0.16em] text-amber-100">{t.context}</span>
-            <span className="text-paper/30">/</span>
-            {latest ? (
-              <span>
-                {latest.temp.toFixed(1)}°C · pH {latest.ph.toFixed(2)} · {latest.tds} ppm · {latest.moist}%
-              </span>
-            ) : (
-              <span>{t.noDevice}</span>
-            )}
-            {crop && (
-              <>
-                <span className="text-paper/30">/</span>
-                <span>{lang === "ru" ? crop.nameRu : crop.name}</span>
-              </>
-            )}
-            {areaM2 > 0 && (
-              <>
-                <span className="text-paper/30">/</span>
-                <span>
-                  {areaM2 >= 10000 ? `${(areaM2 / 10000).toFixed(2)} ${t.ha}` : `${areaM2.toFixed(0)} ${t.m2}`}
-                </span>
-              </>
-            )}
-          </div>
+        {/* Conversation */}
+        <Reveal className="flex flex-col overflow-hidden rounded-md bg-white shadow-card">
+          {/* What the agronomist already knows */}
+          <p className="flex flex-wrap items-center gap-x-2 border-b border-ink-900/10 px-6 py-4 text-sm text-ink-500 sm:px-8">
+            <b className="text-ink-900">{t.context}:</b>
+            {[
+              latest
+                ? `${latest.temp.toFixed(1)} °C, pH ${latest.ph.toFixed(2)}, ${latest.tds} ppm, ${latest.moist}%`
+                : t.noDevice,
+              crop && (lang === "ru" ? crop.nameRu : crop.name),
+              areaM2 > 0 && (areaM2 >= 10000 ? `${(areaM2 / 10000).toFixed(2)} ${t.ha}` : `${areaM2.toFixed(0)} ${t.m2}`),
+            ].filter(Boolean).join(" · ")}
+          </p>
 
-          {/* Messages — ruled notebook paper */}
+          {/* Messages */}
           <div
             ref={scrollerRef}
             className="min-h-[440px] flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-5 py-7 sm:px-8"
-            style={{
-              backgroundImage: "repeating-linear-gradient(to bottom, transparent 0 31px, rgba(61,107,110,0.12) 31px 32px)",
-            }}
           >
             <Bubble role="assistant" content={t.greeting} name={t.agronomist} />
             {messages.map((m) => (
@@ -185,7 +164,7 @@ export default function ChatPage() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                  className="flex items-center gap-3 pl-12 font-hand text-xl text-ink-500"
+                  className="flex items-center gap-3 font-bold text-ink-500"
                 >
                   <Seeds className="text-leaf-600" />
                   {t.thinking}
@@ -202,15 +181,15 @@ export default function ChatPage() {
               exit={{ height: 0, opacity: 0 }}
               transition={{ type: "spring", bounce: 0, visualDuration: 0.3 }}
               style={{ overflow: "hidden" }}
-              className="border-t-2 border-dashed border-ink-900/15 bg-paper px-6 py-4"
+              className="px-6 pb-5 pt-1 sm:px-8"
             >
-              <p className="mb-3 font-display text-xs uppercase tracking-[0.16em] text-ink-500">{t.try}</p>
+              <p className="mb-3 font-bold text-ink-500">{t.try}</p>
               <div className="flex flex-wrap gap-2">
                 {t.suggestions.map((s) => (
                   <button
                     key={s}
                     onClick={() => send(s)}
-                    className="rounded-md border-2 border-ink-900/20 bg-white px-3 py-1.5 text-left text-sm text-ink-700 transition-all hover:-translate-y-0.5 hover:border-leaf-600 hover:text-leaf-700"
+                    className="min-h-[44px] rounded-md bg-paper px-4 py-2 text-left font-bold text-ink-700 transition-colors hover:bg-paper-alt hover:text-ink-900"
                   >
                     {s}
                   </button>
@@ -221,19 +200,19 @@ export default function ChatPage() {
           </AnimatePresence>
 
           {/* Composer */}
-          <form onSubmit={onSubmit} className="flex items-end gap-3 border-t-2 border-ink-900/80 bg-paper px-5 py-4">
+          <form onSubmit={onSubmit} className="flex items-end gap-3 border-t border-ink-900/10 px-5 py-4 sm:px-8">
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
               rows={2}
               placeholder={t.placeholder}
-              className="input flex-1 resize-none border-2 leading-snug"
+              className="input flex-1 resize-none leading-snug"
             />
             <button
               type="submit"
               disabled={busy || draft.trim().length === 0}
-              className="btn btn-stamp h-12 w-12 p-0 disabled:opacity-40"
+              className="btn btn-ember h-[52px] w-[52px] shrink-0 p-0"
               aria-label={t.send}
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
@@ -243,26 +222,26 @@ export default function ChatPage() {
 
         {/* Side context panel */}
         <aside className="flex flex-col gap-6">
-          <Reveal delay={0.08} className="rounded-md bg-ink-900 p-5 text-paper shadow-soft">
-            <p className="font-display text-sm uppercase tracking-[0.18em] text-amber-100/80">{t.liveReading}</p>
+          <Reveal delay={0.08} className="rounded-lg bg-ink-900 p-6 text-[#FBF4E6]">
+            <p className="text-2xl font-extrabold">{t.liveReading}</p>
             {latest ? (
-              <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md bg-paper/10">
+              <dl className="mt-3 grid grid-cols-2 gap-x-5">
                 {[
                   { label: t.readings.temp,  v: `${latest.temp.toFixed(1)}°C` },
                   { label: t.readings.ph,    v: latest.ph.toFixed(2) },
                   { label: t.readings.tds,   v: `${latest.tds} ppm` },
                   { label: t.readings.moist, v: `${latest.moist}%` },
                 ].map((m) => (
-                  <div key={m.label} className="bg-ink-900 p-3">
-                    <dt className="font-display text-[11px] uppercase tracking-[0.12em] text-paper/60">{m.label}</dt>
-                    <dd className="mt-0.5 font-mono text-xl text-amber-100">{m.v}</dd>
+                  <div key={m.label} className="border-t border-[#FBF4E6]/20 py-3">
+                    <dt className="text-sm text-[#E6DAC5]">{m.label}</dt>
+                    <dd className="font-mono text-[26px] font-extrabold">{m.v}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <div className="mt-4 rounded-md border-2 border-dashed border-paper/25 p-4 text-center">
-                <p className="text-sm text-paper/70">{t.connectHint}</p>
-                <Link href="/connect" className="btn btn-primary mt-4 w-full">
+              <div className="mt-2">
+                <p className="text-[#E6DAC5]">{t.connectHint}</p>
+                <Link href="/connect" className="btn btn-felt mt-5 w-full">
                   <Radio className="h-4 w-4" />
                   {t.connect}
                 </Link>
@@ -270,14 +249,14 @@ export default function ChatPage() {
             )}
           </Reveal>
 
-          <Reveal delay={0.14} className="card p-5">
-            <label htmlFor="crop" className="label-eyebrow">{t.cropContext}</label>
-            <p className="mt-3 text-[13px] leading-snug text-ink-500">{t.cropHint}</p>
+          <Reveal delay={0.14} className="card p-6">
+            <label htmlFor="crop" className="text-2xl font-extrabold">{t.cropContext}</label>
+            <p className="mt-2 text-ink-500">{t.cropHint}</p>
             <select
               id="crop"
               value={cropId}
               onChange={(e) => setCropId(e.target.value)}
-              className="input mt-3 border-2 text-sm"
+              className="input mt-3"
             >
               <option value="">{t.noCrop}</option>
               {CROPS.map((c) => (
@@ -290,7 +269,7 @@ export default function ChatPage() {
               <motion.dl
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-3 divide-y divide-dashed divide-ink-900/15 rounded-md bg-paper p-3 text-[13px]"
+                className="mt-3 divide-y divide-ink-900/10"
               >
                 {[
                   [t.crop.ph, `${crop.phMin}–${crop.phMax}`],
@@ -300,17 +279,17 @@ export default function ChatPage() {
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between py-1.5">
                     <dt className="text-ink-500">{k}</dt>
-                    <dd className="font-mono text-ink-900">{v}</dd>
+                    <dd className="font-mono font-bold">{v}</dd>
                   </div>
                 ))}
               </motion.dl>
             )}
           </Reveal>
 
-          <Reveal delay={0.2} className="kraft stitch rounded-md p-5 shadow-card">
-            <p className="font-display text-xl uppercase text-ink-900">{t.calcTitle}</p>
-            <p className="mt-2 text-[13px] leading-snug text-ink-900">{t.calcBody}</p>
-            <Link href="/irrigation" className="btn btn-primary group mt-4 w-full">
+          <Reveal delay={0.2} className="px-1">
+            <p className="text-2xl font-extrabold">{t.calcTitle}</p>
+            <p className="mt-2 text-ink-700">{t.calcBody}</p>
+            <Link href="/irrigation" className="btn btn-ghost group mt-4 w-full">
               {t.calcCta}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
             </Link>
@@ -326,34 +305,14 @@ export default function ChatPage() {
 function Bubble({ role, content, name }: { role: "user" | "assistant"; content: string; name: string }) {
   const isUser = role === "user";
   return (
-    // A slip of paper slid in from the writer's side of the notebook.
     <motion.div
-      initial={{ opacity: 0, x: isUser ? 36 : -36, rotate: isUser ? 2.5 : -2.5 }}
-      animate={{ opacity: 1, x: 0, rotate: 0 }}
-      transition={{ type: "spring", bounce: 0.25, visualDuration: 0.4 }}
-      style={{ originX: isUser ? 1 : 0, originY: 1 }}
-      className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+      className={`max-w-[44em] ${isUser ? "ml-auto w-fit max-w-[82%]" : ""}`}
     >
-      <div
-        aria-hidden
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md font-stamp text-[13px] ${
-          isUser ? "bg-ink-900 text-paper" : "bg-leaf-700 text-paper shadow-[0_2px_0_0_#1F2A12]"
-        }`}
-      >
-        {isUser ? name.slice(0, 1) : <>S<span className="text-leaf-300">+</span></>}
-      </div>
-      <div className={`max-w-[82%] ${isUser ? "text-right" : ""}`}>
-        <p className="mb-1 font-display text-[11px] uppercase tracking-[0.14em] text-ink-400">{name}</p>
-        <div
-          className={`whitespace-pre-wrap rounded-md px-4 py-3 text-left text-[15px] leading-relaxed ${
-            isUser
-              ? "bg-ink-900 text-paper"
-              : "border-2 border-ink-900/10 bg-[#F6E9C8] text-ink-900 shadow-[2px_3px_0_0_rgba(42,31,20,0.08)]"
-          }`}
-        >
-          {content}
-        </div>
-      </div>
+      <p className={`mb-1 text-sm font-bold text-ink-500 ${isUser ? "text-right" : ""}`}>{name}</p>
+      <div className={`whitespace-pre-wrap rounded-lg text-lg ${isUser ? "bg-ink-900 px-5 py-3 text-[#FBF4E6]" : ""}`}>{content}</div>
     </motion.div>
   );
 }

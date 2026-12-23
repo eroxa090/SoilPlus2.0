@@ -44,7 +44,7 @@ function iconFor(summary: string, rain: number): typeof Sun {
 }
 
 export default function WeatherPage() {
-  const { lang, t: tc } = useLang();
+  const { lang } = useLang();
   const t = WEATHER[lang];
   const [city, setCity] = useState("");
   const [data, setData] = useState<WeatherResponse | null>(null);
@@ -103,11 +103,11 @@ export default function WeatherPage() {
   };
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 pb-24 pt-10 sm:px-8">
-      <PageHeader photo="steppe" home={tc.common.home} crumb={t.crumb} eyebrow={t.eyebrow} title={t.title} lead={t.lead} />
+    <main className="wrap pb-20">
+      <PageHeader place="weather" title={t.title} lead={t.lead} />
 
       <Reveal className="mt-8">
-        <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2 rounded-md border-2 border-ink-900/80 bg-white p-2 shadow-card">
+        <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2 card p-2">
           <div className="flex min-w-[220px] flex-1 items-center gap-2 px-2">
             <Search className="h-4 w-4 text-ink-400" />
             <input
@@ -116,7 +116,7 @@ export default function WeatherPage() {
               onChange={(e) => setCity(e.target.value)}
               placeholder={t.placeholder}
               aria-label={t.placeholder}
-              className="w-full bg-transparent py-2 text-ink-900 placeholder:text-ink-400 focus:outline-none"
+              className="w-full bg-transparent py-2 text-ink-900 placeholder:text-ink-500 focus:outline-none"
             />
           </div>
           <button type="submit" disabled={busy} className="btn btn-primary">
@@ -130,21 +130,21 @@ export default function WeatherPage() {
       </Reveal>
 
       {error && (
-        <div role="alert" className="mt-4 flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+        <div role="alert" className="mt-4 flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {busy && !data && (
-        <div className="mt-6 flex min-h-[240px] items-center justify-center rounded-md border-2 border-dashed border-ink-900/15">
+        <div className="mt-6 flex min-h-[240px] items-center justify-center rounded-md border border-ink-900/15">
           <Seeds className="scale-125 text-leaf-600" />
         </div>
       )}
 
       {data && (
         <div className={`mt-6 space-y-8 transition-opacity ${busy ? "opacity-60" : ""}`}>
-          <Reveal className="stitch rounded-md bg-white p-7 shadow-soft sm:p-9">
+          <Reveal className="card p-6 sm:p-9">
             <div className="flex flex-wrap items-start justify-between gap-6">
               <div>
                 <span className="chip chip-ghost">
@@ -153,53 +153,53 @@ export default function WeatherPage() {
                   {data.country ? `, ${data.country}` : ""}
                   {data.source === "demo" && <span className="text-amber-600">· {t.demo}</span>}
                 </span>
-                <h2 className="mt-3 text-3xl uppercase text-ink-900">
+                <h2 className="mt-4 text-[clamp(34px,3.6vw,56px)] leading-none">
                   {t.today}: {data.today.summary}
                 </h2>
-                <p className="mt-1 font-mono text-sm text-ink-500">{fmtDay(data.today.date)}</p>
+                <p className="mt-2 text-ink-500">{fmtDay(data.today.date)}</p>
               </div>
               <div className="flex items-center gap-4">
                 {(() => {
                   const Icon = iconFor(data.today.summary, data.today.rainMm);
-                  return <Icon className="h-14 w-14 text-amber-500" strokeWidth={1.75} />;
+                  return <Icon className="h-20 w-20 text-amber-500" strokeWidth={1.75} />;
                 })()}
                 <div>
-                  <p className="font-display text-6xl font-semibold leading-none text-ink-900">{data.today.tMax.toFixed(0)}°</p>
-                  <p className="mt-1 font-mono text-xs text-ink-500">
+                  <p className="text-[96px] font-extrabold leading-[0.85] tracking-[-0.04em]">{data.today.tMax.toFixed(0)}°</p>
+                  <p className="mt-2 text-ink-500">
                     {t.min} {data.today.tMin.toFixed(0)}°
                   </p>
                 </div>
               </div>
             </div>
 
-            <dl className="mt-7 grid gap-px overflow-hidden rounded-md border-2 border-ink-900/10 bg-ink-900/10 sm:grid-cols-3">
+            <dl className="mt-9 grid grid-cols-3 gap-x-6">
               {[
                 [t.rain, `${data.today.rainMm.toFixed(1)} ${t.mm}`],
                 [t.wind, `${data.today.wind.toFixed(1)} ${t.ms}`],
                 [t.humidity, `${data.today.humidity}%`],
               ].map(([k, v]) => (
-                <div key={k} className="bg-paper p-4">
-                  <dt className="font-display text-xs uppercase tracking-[0.12em] text-ink-500">{k}</dt>
-                  <dd className="mt-1 font-mono text-xl text-ink-900">{v}</dd>
+                <div key={k} className="border-t border-ink-900/20 pt-3">
+                  <dt className="font-bold text-ink-500">{k}</dt>
+                  <dd className="text-[clamp(22px,2.2vw,32px)] font-extrabold">{v}</dd>
                 </div>
               ))}
             </dl>
 
             <div
-              className={`mt-6 rounded-md border-l-4 p-5 ${
-                data.advice.shouldIrrigateToday ? "border-leaf-600 bg-leaf-50" : "border-aqua-500 bg-aqua-50"
+              className={`mt-8 rounded-md p-6 ${
+                data.advice.shouldIrrigateToday ? "bg-leaf-100" : "bg-aqua-100"
               }`}
             >
               <p
-                className={`inline-block -rotate-2 rounded-sm border-[3px] border-double px-2.5 py-1 font-stamp text-sm uppercase ${
-                  data.advice.shouldIrrigateToday ? "border-leaf-600 text-leaf-700" : "border-aqua-500 text-aqua-600"
+                className={`text-2xl font-extrabold ${
+                  data.advice.shouldIrrigateToday ? "text-leaf-800" : "text-aqua-600"
                 }`}
               >
                 {data.advice.shouldIrrigateToday ? t.water : t.noWater}
               </p>
-              <p className="mt-3 text-ink-900">{data.advice.reason}</p>
+              <p className="mt-1 text-lg">{data.advice.reason}</p>
               {data.advice.tips.length > 0 && (
-                <ul className="mt-3 space-y-1.5 text-sm text-ink-700">
+                <ul className="mt-3 space-y-1.5 text-ink-700">
                   {data.advice.tips.map((tip, i) => (
                     <li key={i} className="flex gap-2">
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-500" />
@@ -211,7 +211,7 @@ export default function WeatherPage() {
             </div>
 
             {data.warning && (
-              <p className="mt-4 flex items-start gap-2 rounded-md bg-amber-50 p-3 text-xs text-amber-600">
+              <p className="mt-4 flex items-start gap-2 rounded-md bg-amber-50 p-4 text-amber-600">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{data.warning}</span>
               </p>
@@ -219,18 +219,18 @@ export default function WeatherPage() {
           </Reveal>
 
           <section>
-            <h2 className="label-eyebrow mb-4">{t.nextDays}</h2>
+            <h2 className="mb-5 text-[34px]">{t.nextDays}</h2>
             <StaggerList className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               {data.week.map((d) => {
                 const Icon = iconFor(d.summary, d.rainMm);
                 return (
-                  <StaggerItem key={d.date} className="card card-hover p-4 text-center">
-                    <p className="font-display text-sm uppercase tracking-wide text-ink-500">{fmtDay(d.date)}</p>
-                    <Icon className="mx-auto mt-3 h-8 w-8 text-amber-500" strokeWidth={1.75} />
-                    <p className="mt-2 font-display text-2xl font-semibold text-ink-900">{d.tMax.toFixed(0)}°</p>
-                    <p className="font-mono text-xs text-ink-500">{d.tMin.toFixed(0)}°</p>
-                    <p className="mt-2 flex items-center justify-center gap-1 font-mono text-xs text-aqua-600">
-                      <CloudRain className="h-3 w-3" />
+                  <StaggerItem key={d.date} className="card p-5">
+                    <p className="font-bold text-ink-500">{fmtDay(d.date)}</p>
+                    <Icon className="mt-4 h-9 w-9 text-amber-500" strokeWidth={1.75} />
+                    <p className="mt-3 text-[40px] font-extrabold leading-none">{d.tMax.toFixed(0)}°</p>
+                    <p className="text-ink-500">{d.tMin.toFixed(0)}°</p>
+                    <p className="mt-3 flex items-center gap-1.5 text-sm text-aqua-600">
+                      <CloudRain aria-hidden className="h-4 w-4" />
                       {d.rainMm.toFixed(1)} {t.mm}
                     </p>
                   </StaggerItem>

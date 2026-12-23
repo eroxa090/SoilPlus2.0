@@ -31,7 +31,7 @@ const STATUS_CHIP: Record<Order["status"], string> = {
 export default function ProfilePage() {
   const { user, loading, logout } = useUser();
   const router = useRouter();
-  const { lang, t: tc } = useLang();
+  const { lang } = useLang();
   const t = PROFILE[lang];
   const locale = lang === "ru" ? "ru-RU" : "en-US";
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -50,7 +50,7 @@ export default function ProfilePage() {
 
   if (loading || !user) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center">
+      <main className="flex min-h-[100svh] items-center justify-center bg-ink-900 text-[#FBF4E6]">
         <Seeds className="scale-125 text-leaf-600" />
       </main>
     );
@@ -64,21 +64,18 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1180px] px-5 pb-24 pt-10 sm:px-8">
+    <main className="wrap pb-20">
       <PageHeader
-        photo="wheat"
-        home={tc.common.home}
-        crumb={t.crumb}
-        eyebrow={t.eyebrow}
+        place="profile"
         title={t.hello(user.name)}
         lead={
-          <span className="inline-flex flex-wrap items-center gap-x-2 font-mono text-sm">
+          <span className="inline-flex flex-wrap items-center gap-x-2 ">
             <Mail className="h-3.5 w-3.5" />
             {user.email} · {t.since(created)}
           </span>
         }
         aside={
-          <button onClick={onLogout} className="btn btn-ghost">
+          <button onClick={onLogout} className="btn btn-line">
             <LogOut className="h-4 w-4" strokeWidth={2.5} />
             {t.logout}
           </button>
@@ -103,19 +100,19 @@ export default function ProfilePage() {
             hint: t.ordersHint,
           },
         ].map((c) => (
-          <StaggerItem key={c.title} className="card p-5">
-            <p className="font-display text-xs uppercase tracking-[0.16em] text-ink-500">{c.title}</p>
-            <p className="mt-2 font-display text-3xl uppercase text-ink-900">{c.value}</p>
-            <p className="mt-1 text-xs text-ink-500">{c.hint}</p>
+          <StaggerItem key={c.title} className="card p-6">
+            <p className="font-bold text-ink-500">{c.title}</p>
+            <p className="mt-2 text-[34px] font-extrabold leading-tight">{c.value}</p>
+            <p className="mt-1 text-sm text-ink-500">{c.hint}</p>
           </StaggerItem>
         ))}
       </StaggerList>
 
       {user.deviceOwner ? (
-        <Reveal className="stitch mt-6 rounded-md bg-leaf-50 p-6">
+        <Reveal className="mt-6 rounded-md bg-leaf-50 p-6">
           <div className="flex items-center gap-2 text-leaf-700">
             <BadgeCheck className="h-5 w-5" strokeWidth={2.5} />
-            <span className="font-display text-lg uppercase tracking-wide">{t.unlockedTitle}</span>
+            <span className="font-display text-lg">{t.unlockedTitle}</span>
           </div>
           <p className="mt-2 max-w-[70ch] text-sm text-ink-700">{t.unlockedBody}</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -125,10 +122,10 @@ export default function ProfilePage() {
           </div>
         </Reveal>
       ) : (
-        <Reveal className="kraft stitch mt-6 rounded-md p-6 shadow-card">
-          <p className="font-display text-xl uppercase text-ink-900">{t.lockedTitle}</p>
+        <Reveal className="bg-paper-alt mt-6 rounded-md p-6 shadow-card">
+          <p className="font-display text-xl text-ink-900">{t.lockedTitle}</p>
           <p className="mt-2 max-w-[70ch] text-sm text-ink-900">{t.lockedBody}</p>
-          <Link href="/shop" className="btn btn-stamp mt-4">
+          <Link href="/shop" className="btn btn-ember mt-4">
             <ShoppingBag className="h-4 w-4" strokeWidth={2.5} />
             {t.order}
           </Link>
@@ -136,13 +133,13 @@ export default function ProfilePage() {
       )}
 
       <section className="mt-10">
-        <h2 className="mb-4 text-2xl uppercase text-ink-900">{t.orders}</h2>
+        <h2 className="mb-4 text-[32px]">{t.orders}</h2>
         {orders == null ? (
           <div className="card p-6 text-center">
             <Loader2 className="mx-auto h-5 w-5 animate-spin text-ink-400" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-md border-2 border-dashed border-ink-900/20 p-6 text-center text-sm text-ink-500">
+          <div className="rounded-md border border-ink-900/20 p-6 text-center text-sm text-ink-500">
             {t.noOrders}{" "}
             <Link href="/shop" className="link-quiet text-sm">{t.toShop}</Link>
           </div>
