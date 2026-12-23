@@ -36,8 +36,8 @@ export type AulStage = {
   /** Runs the rest of the entrance in under a second. */
   hurry(): void;
   dispose(): void;
-  /** Freezes the scene at a moment; used to render the posters. */
-  hold(seconds: number | null, progress?: number): void;
+  /** Freezes the scene at a moment, from any viewpoint; used to render the posters and the page headers. */
+  hold(seconds: number | null, progress?: number, view?: Partial<Shot>): void;
   stats(): { ms: number; tier: number; triangles: number; calls: number };
 };
 
@@ -178,7 +178,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
     let path = makePath(o.width, o.height, foot);
     let width = o.width, height = o.height;
     let intro = o.intro ? 0 : INTRO_SECONDS;
-    let rate = 1, goal = 0, progress = 0, held: { t: number; q: number } | null = null;
+    let rate = 1, goal = 0, progress = 0, held: { t: number; q: number; view?: Partial<Shot> } | null = null;
     const point = new Vector2(), aim = new Vector2(), push = new Vector2();
     let stir = 0, arrived = false, damp = 0.57, told = -1;
     const a: Shot = { ...path.rest }, b: Shot = { ...path.rest }, shot: Shot = { ...path.rest };
@@ -218,6 +218,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
       // scrolling adds to wherever the entrance has got to, so neither ever jumps
       for (let i = 0; i < channels.length; i++) { const c = channels[i]; shot[c] = a[c] + b[c] - path.rest[c]; }
       shot.exposure = a.exposure * (b.exposure / path.rest.exposure);
+      if (held?.view) Object.assign(shot, held.view);
       const ox = aim.x, oy = aim.y;
       aim.set(ease(aim.x, point.x, 3, dt), ease(aim.y, point.y, 3, dt));
       const settled = Math.min(1, Math.max(0, (a.z + 1) / (path.rest.z + 1)));
@@ -333,7 +334,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options): Promis
           last = performance.now(); count = 0; frame = requestAnimationFrame(loop);
         }
       },
-      hold(t, q = 0) { held = t === null ? null : { t, q }; if (held) { earth.paint(99); step(0, true); draw(); } },
+      hold(t, q = 0, view) { held = t === null ? null : { t, q, view }; if (held) { earth.paint(99); step(0, true); draw(); } },
       stats: () => ({ ms, tier, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
       dispose() {
         cancelAnimationFrame(frame);
