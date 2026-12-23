@@ -28,11 +28,10 @@ type Props = {
   precision?: number;
 };
 
-// Seed-sack palette
 const TONE: Record<Tone, { text: string; stroke: string }> = {
-  leaf:  { text: "text-leaf-700",  stroke: "#4A6128" },
-  aqua:  { text: "text-aqua-500",  stroke: "#3D6B6E" },
-  amber: { text: "text-amber-600", stroke: "#C38A1E" },
+  leaf:  { text: "text-leaf-700",  stroke: "#3F6326" },
+  aqua:  { text: "text-aqua-500",  stroke: "#326574" },
+  amber: { text: "text-amber-600", stroke: "#BD8425" },
 };
 
 function verdict(v: number | null, min?: number, max?: number): "ideal" | "marginal" | "critical" | "idle" {
@@ -63,15 +62,13 @@ export default function SensorTile({
   const gid = `grad-${useId().replace(/:/g, "")}`;
 
   return (
-    <div className="card card-hover flex h-full flex-col gap-4 p-6">
+    <div className="card flex h-full flex-col gap-4 p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={`grid h-10 w-10 place-items-center rounded-md border-2 border-ink-900/15 bg-paper ${c.text}`}>
-            <Icon className="h-4 w-4" strokeWidth={2} />
-          </div>
+          <Icon aria-hidden className={`h-6 w-6 shrink-0 ${c.text}`} strokeWidth={2} />
           <div>
-            <p className="font-display text-sm uppercase tracking-wide text-ink-900">{label}</p>
-            <p className="mt-0.5 font-mono text-[11px] text-ink-400">
+            <p className="text-lg font-bold leading-tight">{label}</p>
+            <p className="mt-0.5 text-sm text-ink-500">
               {idealMin !== undefined && idealMax !== undefined
                 ? `${t.ideal} ${idealMin}–${idealMax} ${unit}`
                 : "—"}
@@ -82,7 +79,7 @@ export default function SensorTile({
           className={`chip shrink-0 ${
             state === "ideal" ? "chip-leaf"
             : state === "marginal" ? "chip-amber"
-            : state === "critical" ? "text-stamp-500"
+            : state === "critical" ? "bg-ember-50 text-ember-600"
             : "chip-ghost"
           }`}
         >
@@ -91,13 +88,13 @@ export default function SensorTile({
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="font-mono text-[44px] leading-none text-ink-900">
-          {value === null ? "—" : <AnimatedNumber value={value} locale="en-US" decimals={precision} grouping={false} />}
+        <span className="font-mono text-[56px] font-extrabold leading-none text-ink-900">
+          {value === null ? "—" : <AnimatedNumber value={value} locale={lang === "ru" ? "ru-RU" : "en-US"} decimals={precision} grouping={false} />}
         </span>
         <span className="text-sm text-ink-400">{unit}</span>
       </div>
 
-      <div className="h-24 border-t-2 border-dashed border-ink-900/10 pt-2">
+      <div className="h-24 border-t border-ink-900/10 pt-2">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
             <defs>
@@ -109,15 +106,7 @@ export default function SensorTile({
             <YAxis domain={["auto", "auto"]} hide />
             <Tooltip
               cursor={{ stroke: c.stroke, strokeOpacity: 0.3, strokeDasharray: "3 3" }}
-              contentStyle={{
-                background: "#FAF4E6",
-                border: "2px solid rgba(42,31,20,0.2)",
-                borderRadius: 6,
-                fontSize: 11,
-                color: "#2A1F14",
-                padding: "6px 10px",
-                boxShadow: "3px 4px 0 0 rgba(42,31,20,0.12)",
-              }}
+              contentStyle={{ background: "#FBFAF7", border: 0, borderRadius: 4, fontSize: 16, color: "#1D140C", padding: "6px 12px", boxShadow: "0 8px 24px -10px rgb(42 31 20 / 0.45)" }}
               labelFormatter={() => ""}
               formatter={(v: number) => [`${v.toFixed(precision)} ${unit}`, label]}
             />
@@ -129,7 +118,7 @@ export default function SensorTile({
               fill={`url(#${gid})`}
               isAnimationActive={false}
               dot={false}
-              activeDot={{ r: 3, fill: "#FAF4E6", stroke: c.stroke, strokeWidth: 2 }}
+              activeDot={{ r: 3, fill: "#FBFAF7", stroke: c.stroke, strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>

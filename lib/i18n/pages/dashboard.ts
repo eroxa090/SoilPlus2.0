@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Панель",
-  eyebrow: "Живая телеметрия",
   title: "Ваше поле, секунда за секундой",
   lead: "Каждая плитка получает данные прямо с зонда ESP32. Значения обновляются пять раз в секунду, под ними — последние 120 замеров.",
   samples: (n: string) => `${n} замеров`,
@@ -39,7 +38,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Dashboard",
-  eyebrow: "Live telemetry",
   title: "Your field, second by second",
   lead: "Each tile streams straight from the ESP32 probe. Values update five times a second, with the last 120 samples drawn beneath them.",
   samples: (n: string) => `${n} samples`,

@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- SoilPlus mark: the "S+" stamp on field-green, as in the site header -->
-  <rect x="2" y="4" width="60" height="58" rx="12" fill="#1F2A12"/>
-  <rect x="2" y="2" width="60" height="58" rx="12" fill="#3B4E21"/>
-  <rect x="7" y="7" width="50" height="48" rx="8" fill="none" stroke="#9AAD67" stroke-width="2" stroke-dasharray="4 3" opacity="0.55"/>
-  <text x="27" y="45" text-anchor="middle" font-family="Impact, 'Arial Black', 'Oswald', sans-serif" font-size="38" font-weight="900" fill="#FAF4E6">S</text>
-  <text x="46" y="38" text-anchor="middle" font-family="Impact, 'Arial Black', 'Oswald', sans-serif" font-size="28" font-weight="900" fill="#BFCB96">+</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#FBF4E6">
+  <!-- The crown of a yurt seen from below, as in the site header -->
+  <rect width="64" height="64" rx="12" fill="#1D140C" stroke="none"/>
+  <circle cx="32" cy="32" r="21" stroke-width="6"/>
+  <path d="M25.5 13V51M32 11V53M38.5 13V51M13 25.5H51M11 32H53M13 38.5H51" stroke-width="2.8"/>
 </svg>

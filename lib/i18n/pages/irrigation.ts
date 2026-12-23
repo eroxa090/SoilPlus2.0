@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Полив",
-  eyebrow: "Калькулятор полива",
   title: "Точные литры. Ни капли зря.",
   lead: "Выберите культуру и участок. Калькулятор сверит живые замеры почвы с нормами КазНИИЗ и FAO-56 и скажет, сколько воды полю нужно на самом деле.",
   connectLive: "Подключить для живых данных",
@@ -62,7 +61,6 @@ function plural(n: number) {
 
 const en: typeof ru = {
   crumb: "Irrigation",
-  eyebrow: "Irrigation calculator",
   title: "Exact litres. Not a drop wasted.",
   lead: "Pick your crop and plot. The calculator checks live soil readings against KazNIIZ and FAO-56 norms and tells you how much water the field really needs.",
   connectLive: "Connect for live values",

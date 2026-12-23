@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Прогноз",
-  eyebrow: "ИИ-прогноз урожая",
   title: "Сколько соберёте с этого поля?",
   lead: "Выберите культуру, площадь и регион — SoilPlus рассчитает ожидаемый урожай, покажет риски и конкретные действия, которые поднимут выход.",
   fieldTitle: "Паспорт поля",
@@ -22,7 +21,7 @@ const ru = {
   counting: "Считаем…",
   run: "Рассчитать прогноз",
   emptyTitle: "Готов к расчёту",
-  emptyBody: "Заполните паспорт поля слева. Если ESP32 подключён, текущие показатели почвы учтутся сами.",
+  emptyBody: "Заполните паспорт поля. Если ESP32 подключён, текущие показатели почвы учтутся сами.",
   loading: "Модель считает урожай…",
   loadingSub: "3–6 секунд.",
   outlook: { ok: "Благоприятный прогноз", marginal: "На грани — есть риски", risky: "Высокий риск потерь" },
@@ -43,7 +42,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Forecast",
-  eyebrow: "AI yield forecast",
   title: "How much will this field yield?",
   lead: "Pick a crop, area and region — SoilPlus estimates the expected harvest, shows the risks and the concrete steps that would raise it.",
   fieldTitle: "Field passport",
@@ -63,7 +61,7 @@ const en: typeof ru = {
   counting: "Calculating…",
   run: "Calculate forecast",
   emptyTitle: "Ready to calculate",
-  emptyBody: "Fill in the field passport on the left. If an ESP32 is connected, current soil readings are included automatically.",
+  emptyBody: "Fill in the field passport. If an ESP32 is connected, current soil readings are included automatically.",
   loading: "The model is estimating the harvest…",
   loadingSub: "3–6 seconds.",
   outlook: { ok: "Favourable outlook", marginal: "Borderline — some risks", risky: "High risk of losses" },

@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Подключение",
-  eyebrow: "Настройка прибора",
   title: "Подключите датчик к сайту",
   lead: "Четыре коротких шага. Как только плата начнёт передавать данные, все страницы SoilPlus будут читать один и тот же живой поток.",
   steps: [
@@ -61,7 +60,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Connect",
-  eyebrow: "Device setup",
   title: "Connect the sensor to the site",
   lead: "Four short steps. Once the board is streaming, every page of SoilPlus reads the same live feed.",
   steps: [

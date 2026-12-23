@@ -4,7 +4,6 @@ const ru = {
   metaTitle: "О проекте",
   metaDescription: "Исследовательский проект SoilPlus: портативная система анализа почвы для малых и средних хозяйств Казахстана.",
   crumb: "О проекте",
-  eyebrow: "Сделано в Уральске · 2026",
   title: "SoilPlus 2.0",
   subtitle: "Портативная система анализа почвы и рекомендаций по орошению для малых и средних хозяйств.",
   intro:
@@ -29,7 +28,6 @@ const ru = {
     "Четыре почвенных датчика и алгоритм на нормах КазНИИЗ и FAO-56 позволят рассчитывать объём полива с погрешностью не более 10% относительно рекомендаций агрономов.",
   formulaNote:
     "где ΔW — дефицит влажности в долях наименьшей влагоёмкости, НВ — наименьшая влагоёмкость (0,24 для суглинка), D — глубина активного слоя, ρ — плотность почвы, S — площадь, K_pH и K_EC — поправочные коэффициенты.",
-  hwEyebrow: "Состав прибора",
   hwTitle: "Аппаратная платформа",
   hardware: [
     ["ESP32-WROOM-32", "Двухъядерный 240 МГц, Wi-Fi и BLE"],
@@ -41,7 +39,6 @@ const ru = {
   ] as [string, string][],
   hwNote:
     "ESP32 (240 МГц, 12-битный АЦП, Wi-Fi и BLE) обрабатывает показания, усредняет 10 замеров с отбросом выбросов по правилу ±2σ и выводит результат на OLED-дисплей. Параллельно отправляет JSON по WebSocket на панель сайта.",
-  algoEyebrow: "Способ применения",
   algoTitle: "От показаний к действию",
   algo: [
     "Измерение и усреднение 10 замеров с отбросом выбросов ±2σ.",
@@ -51,7 +48,6 @@ const ru = {
     "Объём воды V = ΔW × НВ × D × ρ × S × K_pH × K_EC.",
     "Рекомендация на OLED и JSON по Bluetooth / Wi-Fi.",
   ],
-  accEyebrow: "Точность",
   accTitle: "Лабораторные испытания",
   accCols: ["Параметр", "Погрешность SoilPlus", "Допустимая (ISEF)"],
   accuracy: [
@@ -62,7 +58,6 @@ const ru = {
   ] as [string, string, string][],
   accNote:
     "150 измерений на трёх типах почв (чернозём, каштановая, солонцеватая) при пяти уровнях влажности. Калибровка pH — буферные растворы 4,0 / 7,0 / 10,0 (ГОСТ 8.135-2004), R² = 0,998.",
-  fieldEyebrow: "Полевые испытания",
   fieldTitle: "120 дней в Западном Казахстане",
   field: [
     ["Регион", "Западно-Казахстанская обл."],
@@ -77,7 +72,6 @@ const ru = {
     { v: "28 поливов", l: "за сезон", s: "вместо 42 при поливе по расписанию" },
     { v: "+5,4%", l: "урожайность пшеницы", s: "31,4 ц/га против 29,8 ц/га" },
   ],
-  econEyebrow: "Экономика",
   econTitle: "Себестоимость и окупаемость",
   proto: "Прототип",
   protoList: [
@@ -93,7 +87,6 @@ const ru = {
     "Прибор окупается за 1 сезон",
     "ROI ≈ 395% за 3 сезона",
   ],
-  teamEyebrow: "Команда",
   teamTitle: "Кто стоит за SoilPlus",
   cofounder: "Сооснователь",
   team: [
@@ -110,7 +103,6 @@ const en: typeof ru = {
   metaTitle: "About",
   metaDescription: "The SoilPlus research project: a portable soil-analysis system for small and medium farms in Kazakhstan.",
   crumb: "About",
-  eyebrow: "Made in Uralsk · 2026",
   title: "SoilPlus 2.0",
   subtitle: "A portable soil-analysis and irrigation-advice system for small and medium farms.",
   intro:
@@ -135,7 +127,6 @@ const en: typeof ru = {
     "Four soil sensors plus an algorithm built on KazNIIZ and FAO-56 norms can work out irrigation volume within 10% of an agronomist's recommendation.",
   formulaNote:
     "where ΔW is the moisture deficit as a share of field capacity, FC the field capacity (0.24 for loam), D the active layer depth, ρ soil density, S area, and K_pH, K_EC correction coefficients.",
-  hwEyebrow: "What's inside",
   hwTitle: "Hardware platform",
   hardware: [
     ["ESP32-WROOM-32", "Dual-core 240 MHz, Wi-Fi and BLE"],
@@ -147,7 +138,6 @@ const en: typeof ru = {
   ],
   hwNote:
     "The ESP32 (240 MHz, 12-bit ADC, Wi-Fi and BLE) processes readings, averages 10 samples while rejecting ±2σ outliers, and shows the result on an OLED display. In parallel it streams JSON over WebSocket to the site's dashboard.",
-  algoEyebrow: "Directions for use",
   algoTitle: "From readings to action",
   algo: [
     "Measure and average 10 samples, rejecting ±2σ outliers.",
@@ -157,7 +147,6 @@ const en: typeof ru = {
     "Water volume V = ΔW × FC × D × ρ × S × K_pH × K_EC.",
     "Advice on the OLED, JSON over Bluetooth / Wi-Fi.",
   ],
-  accEyebrow: "Accuracy",
   accTitle: "Lab tests",
   accCols: ["Parameter", "SoilPlus error", "Allowed (ISEF)"],
   accuracy: [
@@ -168,7 +157,6 @@ const en: typeof ru = {
   ],
   accNote:
     "150 measurements on three soil types (chernozem, chestnut, solonetzic) at five moisture levels. pH calibrated with 4.0 / 7.0 / 10.0 buffers (GOST 8.135-2004), R² = 0.998.",
-  fieldEyebrow: "Field trials",
   fieldTitle: "120 days in West Kazakhstan",
   field: [
     ["Region", "West Kazakhstan region"],
@@ -183,7 +171,6 @@ const en: typeof ru = {
     { v: "28 waterings", l: "per season", s: "instead of 42 on a fixed schedule" },
     { v: "+5.4%", l: "wheat yield", s: "31.4 c/ha vs 29.8 c/ha" },
   ],
-  econEyebrow: "Economics",
   econTitle: "Cost and payback",
   proto: "Prototype",
   protoList: [
@@ -199,7 +186,6 @@ const en: typeof ru = {
     "The device pays for itself in 1 season",
     "ROI ≈ 395% over 3 seasons",
   ],
-  teamEyebrow: "Team",
   teamTitle: "Who's behind SoilPlus",
   cofounder: "Co-founder",
   team: [

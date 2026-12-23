@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Профиль",
-  eyebrow: "Личный кабинет",
   hello: (name: string) => `Привет, ${name}!`,
   since: (date: string) => `зарегистрирован ${date}`,
   logout: "Выйти",
@@ -39,7 +38,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Profile",
-  eyebrow: "Your account",
   hello: (name: string) => `Hi, ${name}!`,
   since: (date: string) => `joined ${date}`,
   logout: "Log out",

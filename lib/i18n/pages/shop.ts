@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Магазин",
-  eyebrow: "Купить прибор",
   title: "SoilPlus Sensor Kit",
   lead: "Портативный агроассистент для фермеров Казахстана. Меряет почву в реальном времени, считает точную норму полива и узнаёт болезни по фото.",
   photoAlt: "Прибор SoilPlus в сборе: ESP32 с датчиками влажности, pH, EC и температуры",
@@ -15,7 +14,7 @@ const ru = {
     ["Корпус IP54", "Защищён от пыли и брызг в поле."],
     ["Обновления навсегда", "Прошивка и ИИ-функции обновляются бесплатно."],
   ] as [string, string][],
-  inBox: "Что в мешке",
+  inBox: "Что в комплекте",
   included: [
     "Контроллер ESP32 с прошивкой SoilPlus",
     "Термодатчик DS18B20 (водозащищённый зонд)",
@@ -51,7 +50,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Shop",
-  eyebrow: "Buy the device",
   title: "SoilPlus Sensor Kit",
   lead: "A portable farm assistant for Kazakhstan. It measures soil in real time, works out the exact irrigation norm and spots plant disease from a photo.",
   photoAlt: "Assembled SoilPlus device: ESP32 with moisture, pH, EC and temperature sensors",
@@ -64,7 +62,7 @@ const en: typeof ru = {
     ["IP54 enclosure", "Protected from field dust and splashes."],
     ["Lifetime updates", "Firmware and AI features update for free."],
   ],
-  inBox: "What's in the sack",
+  inBox: "What's in the box",
   included: [
     "ESP32 controller with SoilPlus firmware",
     "DS18B20 temperature probe (waterproof)",

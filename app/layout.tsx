@@ -1,52 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, Onest, Oswald, PT_Mono, Rubik_Dirt } from "next/font/google";
+import { Alegreya_Sans } from "next/font/google";
 import { SensorProvider } from "@/components/SensorProvider";
 import { UserProvider } from "@/components/UserProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { MotionProvider } from "@/components/motion/Motion";
-import Navbar from "@/components/nav/Navbar";
+import SiteHeader from "@/components/nav/SiteHeader";
 import Footer from "@/components/nav/Footer";
 import { DICTS } from "@/lib/i18n/dict";
 import { getLang } from "@/lib/i18n/server";
 import "./globals.css";
 
-// Every family ships Cyrillic — the interface is bilingual.
-const onest = Onest({
-  subsets: ["latin", "cyrillic"],
+/** One face for the whole site. Carries the Kazakh letters (ә ғ қ ң ө ұ ү һ і). */
+const alegreya = Alegreya_Sans({
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+  weight: ["500", "700", "800"],
   display: "swap",
-  variable: "--font-onest",
-  weight: ["400", "500", "600"],
-});
-
-// Condensed poster sans — the lettering printed on grain sacks
-const oswald = Oswald({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-oswald",
-  weight: ["400", "500", "600", "700"],
-});
-
-// Worn rubber-stamp ink, used sparingly for stamps and the wordmark
-const dirt = Rubik_Dirt({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-dirt",
-  weight: "400",
-});
-
-const ptmono = PT_Mono({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-ptmono",
-  weight: "400",
-});
-
-// Handwritten notes on tags
-const caveat = Caveat({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-caveat",
-  weight: ["500", "700"],
+  variable: "--font-aul",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -69,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#EFE4CC",
+  themeColor: "#1D140C",
   width: "device-width",
   initialScale: 1,
 };
@@ -83,7 +52,7 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
-      className={`${onest.variable} ${oswald.variable} ${dirt.variable} ${ptmono.variable} ${caveat.variable}`}
+      className={alegreya.variable}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-paper antialiased">
@@ -91,9 +60,9 @@ export default async function RootLayout({
           <MotionProvider>
             <UserProvider>
               <SensorProvider>
-                <Navbar />
+                <SiteHeader />
                 {/* clip: slide-in reveals start off-canvas and must not widen the page */}
-                <div className="overflow-x-clip pt-24">{children}</div>
+                <div className="overflow-x-clip">{children}</div>
                 <Footer />
               </SensorProvider>
             </UserProvider>

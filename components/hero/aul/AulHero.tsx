@@ -5,9 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import AulHeader from "./AulHeader";
 import { LiveGround, StillGround, type Size } from "./Ground";
-import { alegreya } from "./font";
 import type { AulStage } from "./scene/stage";
 import { useReading } from "./useReading";
 import s from "./aul.module.css";
@@ -137,8 +135,7 @@ export default function AulHero() {
   );
 
   return (
-    <section ref={section} className={`${s.hero} ${alegreya.variable}`} data-mode={still ? "still" : mode} data-arrived={arrived || still ? "" : undefined}>
-      <AulHeader />
+    <section ref={section} data-hero className={s.hero} data-mode={still ? "still" : mode} data-arrived={arrived || still ? "" : undefined}>
       <div className={s.pin}>
         <div className={s.view}>
           {poster(mode === "still" ? "aul" : "open", s.poster)}

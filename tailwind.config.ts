@@ -9,114 +9,90 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // Wide but short screens — 1280×720 laptops and 720p projectors —
-      // where the landing hero must fit with its call to action visible.
-      screens: {
-        short: { raw: "(min-width: 1024px) and (max-height: 820px)" },
-      },
-      // "Seed sack" palette — kraft paper, sack-print brown ink, field green,
-      // wheat ochre and a red inspection stamp. Scale names are kept from
-      // v2.0 so every page picks the palette up.
+      // The colours of the aul scene: undyed wool and limewash for paper, wet
+      // earth for ink, the probe's green body and ember lid, dry steppe grass.
       colors: {
-        // Unbleached label paper; pure #fff reads as a hole in the kraft.
-        white: "#FAF4E6",
+        white: "#FBFAF7",
         paper: {
-          DEFAULT: "#EFE4CC",
-          alt:     "#E2D2B0",
-          white:   "#FAF4E6",
+          DEFAULT: "#EAE7DF",
+          alt:     "#DED8CE",
+          white:   "#FBFAF7",
         },
-        kraft: {
-          DEFAULT: "#C9A877",
-          dark:    "#A8865A",
-        },
-        // Ink — sack-print browns
         ink: {
-          900: "#2A1F14",
-          700: "#46382A",
-          500: "#6B5A45",
-          400: "#72634E", // ≥4.5:1 on paper: small labels must survive a projector
-          300: "#8D7E67", // ≥3:1 on paper: decorative / large text only
-          200: "#CDBB9C",
-          100: "#DFD0B2",
+          900: "#1D140C",
+          800: "#2A1F14",
+          700: "#43382D",
+          500: "#5E5247",
+          400: "#6B5F54", // ≥4.5:1 on paper: small labels must survive a projector
+          300: "#8D8276", // ≥3:1 on paper: decorative / large text only
+          200: "#C8C0B5",
+          100: "#D8D2C8",
         },
-        // Primary — field green print
         leaf: {
-          50:  "#EEF0E0",
-          100: "#DDE3C4",
-          200: "#BFCB96",
-          300: "#9AAD67",
-          400: "#789045",
-          500: "#5C7633",
-          600: "#4A6128",
-          700: "#3B4E21",
-          800: "#2E3D1A",
-          900: "#1F2A12",
+          50:  "#EAF0E1",
+          100: "#D9E4C9",
+          200: "#B9CD9B",
+          300: "#96B36F",
+          400: "#6F9446",
+          500: "#527A32",
+          600: "#3F6326",
+          700: "#324F1F",
+          800: "#263C19",
+          900: "#1A2911",
         },
-        // Water / info
         aqua: {
-          50:  "#EAF0EE",
-          100: "#D2E0DC",
-          400: "#5B8A8C",
-          500: "#3D6B6E",
-          600: "#2D5154",
+          50:  "#E6EEF0",
+          100: "#CFDEE2",
+          400: "#4F8492",
+          500: "#326574",
+          600: "#254D59",
         },
-        // Wheat ochre — warning / seed
         amber: {
-          50:  "#FAF0D9",
-          100: "#F2DCA6",
-          500: "#C38A1E",
-          600: "#865D10", // ≥4.5:1 on paper for warning text
+          50:  "#F6ECD8",
+          100: "#EDDBB2",
+          500: "#BD8425",
+          600: "#7A540E", // ≥4.5:1 on paper for warning text
         },
-        // Inspection stamp
-        stamp: {
-          500: "#B23A2A",
-          600: "#932E21",
+        // The probe's lid. One accent: what is chosen, what to press
+        ember: {
+          50:  "#F8E6DC",
+          400: "#F0632A", // on dark earth only
+          500: "#BF4314",
+          600: "#9C350E",
         },
       },
       fontFamily: {
-        sans:    ["var(--font-onest)", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["var(--font-oswald)", "Impact", "sans-serif"],
-        mono:    ["var(--font-ptmono)", "ui-monospace", "Menlo", "monospace"],
-        stamp:   ["var(--font-dirt)", "var(--font-oswald)", "Impact", "sans-serif"],
-        hand:    ["var(--font-caveat)", "cursive"],
+        sans:    ["var(--font-aul)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-aul)", "ui-sans-serif", "system-ui", "sans-serif"],
+        // figures: same face, tabular (see globals.css)
+        mono:    ["var(--font-aul)", "ui-sans-serif", "system-ui", "sans-serif"],
+        code:    ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
-      letterSpacing: {
-        tightx: "-0.02em",
-        widex:  "0.14em",
+      // Alegreya Sans has a small x-height, so the text steps sit higher than Tailwind's
+      fontSize: {
+        xs:   ["15px", "1.4"],
+        sm:   ["17px", "1.45"],
+        base: ["18px", "1.5"],
+        lg:   ["20px", "1.45"],
+        xl:   ["23px", "1.3"],
       },
-      // Hard, offset shadows — labels glued onto a sack, not floating glass
       boxShadow: {
-        card:   "2px 3px 0 0 rgba(42,31,20,0.10)",
-        "card-hover": "4px 6px 0 0 rgba(42,31,20,0.14)",
-        soft:   "6px 8px 0 0 rgba(42,31,20,0.16)",
-        ring:   "0 0 0 3px rgba(92,118,51,0.25)",
+        card: "0 1px 2px rgb(42 31 20 / 0.05), 0 10px 30px -18px rgb(42 31 20 / 0.28)",
+        "card-hover": "0 2px 4px rgb(42 31 20 / 0.06), 0 18px 38px -18px rgb(42 31 20 / 0.4)",
       },
       borderRadius: {
-        "2xl":  "10px",
-        "3xl":  "14px",
+        md:   "4px",
+        lg:   "6px",
+        "2xl": "8px",
+        "3xl": "10px",
       },
       animation: {
-        "fade-up":  "fadeUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both",
-        "grow":     "grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both",
         "breath":   "breath 3s ease-in-out infinite",
-        "shimmer":  "shimmer 2.4s linear infinite",
       },
       keyframes: {
-        fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(12px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        grow: {
-          "0%": { transform: "scaleY(0)", transformOrigin: "bottom" },
-          "100%": { transform: "scaleY(1)", transformOrigin: "bottom" },
-        },
         breath: {
           "0%,100%": { opacity: "0.5" },
           "50%": { opacity: "1" },
-        },
-        shimmer: {
-          "0%":   { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
         },
       },
     },

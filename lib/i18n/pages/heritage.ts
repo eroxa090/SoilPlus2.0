@@ -4,7 +4,6 @@ type PlantText = { name: string; story: string; place: string };
 
 const ru = {
   crumb: "Наследие",
-  eyebrow: "Культурное наследие",
   title: "Сохранит ли эта почва память?",
   lead: "Сравните участок с тремя растениями, которые определяют казахский ландшафт. ИИ читает живую химию почвы и отвечает тремя предложениями: диагноз, последствие, что стоит на кону.",
   live: "Живой поток",
@@ -44,7 +43,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Heritage",
-  eyebrow: "Cultural heritage",
   title: "Can this soil hold a memory?",
   lead: "Score your plot against three plants that define the Kazakh landscape. The AI reads your live soil chemistry and answers in three sentences: diagnosis, consequence, and what's at stake.",
   live: "Live stream",

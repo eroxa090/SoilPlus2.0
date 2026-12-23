@@ -6,8 +6,6 @@ import {
   animate,
   motion,
   useInView,
-  useMotionTemplate,
-  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -96,46 +94,6 @@ export function StaggerItem({ children, className }: { children: React.ReactNode
   );
 }
 
-/** A dashed seam that sews itself left-to-right when it scrolls into view. */
-export function SewLine({ className }: { className?: string }) {
-  return (
-    <motion.div
-      aria-hidden
-      className={className}
-      style={{ originX: 0 }}
-      initial={{ scaleX: 0 }}
-      whileInView={{ scaleX: 1 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 1.2, ease: EASE, delay: 0.2 }}
-    />
-  );
-}
-
-/** The inspection stamp lands on the label with a thud. */
-export function StampIn({
-  children,
-  className,
-  rotate = 14,
-  delay = 0.6,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  rotate?: number;
-  delay?: number;
-}) {
-  return (
-    <motion.div
-      aria-hidden
-      className={className}
-      initial={{ opacity: 0, scale: 2.2, rotate: rotate - 22 }}
-      animate={{ opacity: 0.88, scale: 1, rotate }}
-      transition={{ type: "spring", stiffness: 520, damping: 22, delay }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 /** Background layer that drifts slower than the page (parallax). */
 export function Parallax({
   children,
@@ -196,99 +154,6 @@ export function CountUp({ value, className }: { value: string; className?: strin
     <span ref={ref} className={className}>
       {shown}
     </span>
-  );
-}
-
-/** A red thread along the header seam that sews itself as the page scrolls. */
-export function ScrollThread({ className }: { className?: string }) {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 240, damping: 36, restDelta: 0.001 });
-  return <motion.div aria-hidden className={className} style={{ scaleX, originX: 0 }} />;
-}
-
-/**
- * A seed packet you can pick up: it tilts toward the mouse pointer and a
- * sheen slides across the paper. Touch and reduced motion get a still card.
- */
-export function Tilt({
-  children,
-  className,
-  max = 8,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  max?: number;
-}) {
-  const reduce = useReducedMotion();
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const sheen = useMotionValue(0);
-  const spring = { stiffness: 260, damping: 20 };
-  const rotateY = useSpring(useTransform(px, [0, 1], [-max, max]), spring);
-  const rotateX = useSpring(useTransform(py, [0, 1], [max, -max]), spring);
-  const opacity = useSpring(sheen, { stiffness: 200, damping: 30 });
-  const gx = useTransform(px, [0, 1], ["0%", "100%"]);
-  const gy = useTransform(py, [0, 1], ["0%", "100%"]);
-  const background = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgba(255,250,235,0.55), transparent 55%)`;
-
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
-    sheen.set(1);
-  };
-  const onLeave = () => {
-    px.set(0.5);
-    py.set(0.5);
-    sheen.set(0);
-  };
-
-  return (
-    <motion.div
-      className={`relative h-full ${className ?? ""}`}
-      style={{ rotateX, rotateY, transformPerspective: 700 }}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-    >
-      {children}
-      <motion.span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[inherit]"
-        style={{ background, opacity }}
-      />
-    </motion.div>
-  );
-}
-
-/** Pulls its child a little toward the pointer, like a button on a magnet. */
-export function Magnetic({
-  children,
-  className,
-  strength = 0.22,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  strength?: number;
-}) {
-  const reduce = useReducedMotion();
-  const spring = { stiffness: 320, damping: 18, mass: 0.5 };
-  const x = useSpring(0, spring);
-  const y = useSpring(0, spring);
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    x.set((e.clientX - (r.left + r.width / 2)) * strength);
-    y.set((e.clientY - (r.top + r.height / 2)) * strength);
-  };
-  const onLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-  return (
-    <motion.div className={`inline-flex ${className ?? ""}`} style={{ x, y }} onPointerMove={onMove} onPointerLeave={onLeave}>
-      {children}
-    </motion.div>
   );
 }
 
