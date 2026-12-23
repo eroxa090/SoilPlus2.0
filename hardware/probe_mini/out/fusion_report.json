@@ -1,0 +1,137 @@
+{
+  "seconds": 110.1,
+  "fails": [],
+  "clashes": [],
+  "print_sizes_sorted_mm": {
+    "1_Body": [
+      51.0,
+      111.0,
+      130.0
+    ],
+    "2_Lid": [
+      32.9,
+      108.0,
+      130.0
+    ],
+    "3_Deck": [
+      9.0,
+      89.6,
+      124.6
+    ],
+    "10_Back_Frame": [
+      12.8,
+      89.6,
+      124.6
+    ],
+    "4_Handle": [
+      28.0,
+      66.0,
+      120.0
+    ],
+    "5_Sensor_Head": [
+      55.6,
+      70.0,
+      120.0
+    ],
+    "6_Blade_Guard": [
+      6.0,
+      39.2,
+      107.1
+    ],
+    "8a_Clamp_Center": [
+      7.5,
+      20.8,
+      40.0
+    ],
+    "8b_Clamp_DS": [
+      9.0,
+      20.0,
+      20.8
+    ],
+    "8c_Clamp_TDS": [
+      9.0,
+      20.0,
+      20.8
+    ],
+    "11_DS_Guard": [
+      13.5,
+      13.5,
+      52.0
+    ],
+    "12_Electrode_Cap_Holder": [
+      22.0,
+      29.6,
+      40.0
+    ],
+    "13_Electrode_Clip": [
+      12.0,
+      22.6,
+      40.0
+    ],
+    "7_Cap": [
+      21.6,
+      79.6,
+      83.2
+    ],
+    "16_Plug_TypeC_Charge": [
+      3.6,
+      10.5,
+      21.5
+    ],
+    "17_Plug_TypeC_ESP32": [
+      3.6,
+      16.6,
+      23.0
+    ]
+  },
+  "fits_180": {
+    "1_Body": true,
+    "2_Lid": true,
+    "3_Deck": true,
+    "10_Back_Frame": true,
+    "4_Handle": true,
+    "5_Sensor_Head": true,
+    "6_Blade_Guard": true,
+    "8a_Clamp_Center": true,
+    "8b_Clamp_DS": true,
+    "8c_Clamp_TDS": true,
+    "11_DS_Guard": true,
+    "12_Electrode_Cap_Holder": true,
+    "13_Electrode_Clip": true,
+    "7_Cap": true,
+    "16_Plug_TypeC_Charge": true,
+    "17_Plug_TypeC_ESP32": true
+  },
+  "shots": [
+    "1_iso.png",
+    "2_front.png",
+    "3_open.png",
+    "4_no_deck.png",
+    "5_bottom.png",
+    "6_left_ports.png",
+    "7_right_ports.png",
+    "8_cap.png"
+  ],
+  "log": [
+    "16:00:55 design intent: 2, up: 1",
+    "16:01:00 body      5.1 s",
+    "16:01:04 lid       3.2 s",
+    "16:01:08 deck      4.7 s",
+    "16:01:14 frame     5.6 s",
+    "16:01:19 handle    4.7 s",
+    "16:01:34 head      14.7 s",
+    "16:01:35 fork      1.4 s",
+    "16:01:39 clamp     4.2 s",
+    "16:01:42 clamp_ds  2.7 s",
+    "16:01:44 clamp_tds 2.3 s",
+    "16:01:48 ds_guard  3.2 s",
+    "16:01:51 electrode_clip 3.3 s",
+    "16:01:55 electrode_clip_top 3.5 s",
+    "16:02:05 cap       9.9 s",
+    "16:02:07 plug_tp   2.2 s",
+    "16:02:09 plug_esp  2.1 s",
+    "16:02:37 modules   28.5 s",
+    "16:02:41 joints: 16",
+    "16:02:42 interference: 0"
+  ]
+}

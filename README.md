@@ -61,6 +61,18 @@ Deploy       Vercel (zero-config) · Supabase managed Postgres
 
 ---
 
+## 🛠 Hardware: SoilPlus Mini probe
+
+A handheld T-handle probe: the sensors go into the soil up to a stop skirt, the
+electronics sit in a 95 × 130 × 51 mm block above it.
+
+- **3D model, whole probe (opens in the browser):** [`SoilPlus_Mini_Assembly.stl`](hardware/probe_mini/out/SoilPlus_Mini_Assembly.stl)
+- **Parametric Fusion script, print files and assembly guide:** [`hardware/probe_mini`](hardware/probe_mini/README.md) — 16 parts, PETG, printed without supports
+- **Wiring:** [`hardware/wiring.md`](hardware/wiring.md)
+- **Firmware:** [`firmware/soilplus`](firmware/soilplus/soilplus.ino)
+
+---
+
 ## 🚀 Run locally
 
 ```bash
