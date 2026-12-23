@@ -23,7 +23,7 @@ type LinkDef = { href: string; key: NavKey; owner?: boolean };
 
 // Only the dashboard still needs a device owner — it renders that owner's
 // own plots. Everything else works for an anonymous visitor.
-const LINKS: LinkDef[] = [
+export const LINKS: LinkDef[] = [
   { href: "/chat",       key: "chat" },
   { href: "/irrigation", key: "irrigation" },
   { href: "/diagnose",   key: "diagnose" },
@@ -47,7 +47,12 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+/** The landing page brings its own header (components/hero/aul). */
 export default function Navbar() {
+  return usePathname() === "/" ? null : <SiteNavbar />;
+}
+
+function SiteNavbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
