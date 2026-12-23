@@ -369,24 +369,3 @@ export function Seeds({ className }: { className?: string }) {
     </span>
   );
 }
-
-/** A word whose letters are stamped onto the label one after another. */
-export function StampLetters({ text, className, delay = 0.2 }: { text: string; className?: string; delay?: number }) {
-  return (
-    <span className={className}>
-      <span className="sr-only">{text}</span>
-      {Array.from(text).map((ch, i) => (
-        <motion.span
-          key={i}
-          aria-hidden
-          className="inline-block"
-          initial={{ opacity: 0, scale: 1.7, rotate: i % 2 ? 9 : -7, y: -6 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
-          transition={{ type: "spring", stiffness: 600, damping: 24, delay: delay + i * 0.06 }}
-        >
-          {ch}
-        </motion.span>
-      ))}
-    </span>
-  );
-}

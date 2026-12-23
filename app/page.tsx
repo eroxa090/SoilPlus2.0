@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import ReadingSheet from "@/components/home/ReadingSheet";
+import AulHero from "@/components/hero/aul/AulHero";
 import OrnamentBand from "@/components/OrnamentBand";
 import {
   CountUp,
@@ -11,18 +11,15 @@ import {
   SewLine,
   StaggerItem,
   StaggerList,
-  StampIn,
-  StampLetters,
   Tilt,
 } from "@/components/motion/Motion";
 import { CROPS } from "@/lib/crops";
 import { getDict, getLang } from "@/lib/i18n/server";
 
 // Unsplash photography (free licence), stored in public/images so the demo
-// works offline. Originals: images.unsplash.com/photo-1595024600400-2a49b9fce270,
-// photo-1642952273588-ed6fa28870ac, photo-1594842059196-5b6b8fa73187.
+// works offline. Originals: images.unsplash.com/photo-1642952273588-ed6fa28870ac,
+// photo-1594842059196-5b6b8fa73187.
 const PHOTO = {
-  steppe: "/images/steppe.jpg",
   soil:   "/images/soil.jpg",
   wheat:  "/images/wheat.jpg",
 };
@@ -49,69 +46,7 @@ export default async function LandingPage() {
 
   return (
     <main className="overflow-x-clip">
-      {/* ===================================================== HERO ===== */}
-      <section className="relative isolate overflow-hidden">
-        <Parallax distance={160}>
-          <Image
-            src={PHOTO.steppe}
-            alt={t.photoAlt}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[50%_85%]"
-          />
-        </Parallax>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink-900/10 to-ink-900/45" />
-
-        <div className="mx-auto grid max-w-[1280px] items-start gap-12 px-5 pb-20 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-[1.3fr_1fr] lg:pb-28 short:pt-8">
-          {/* The sack label */}
-          <Reveal y={40} className="kraft stitch relative rounded-md px-7 py-9 shadow-soft sm:px-12 sm:py-12 short:py-9">
-            <p className="label-eyebrow pr-16 sm:pr-24">{t.batch}</p>
-
-            <p className="mt-5 font-stamp text-[64px] leading-[0.9] text-ink-900 sm:text-[104px] short:mt-3 short:text-[84px]">
-              <StampLetters text="SoilPlus" />
-            </p>
-            <p className="mt-2 font-display text-sm uppercase tracking-[0.22em] text-ink-700 sm:text-base">{t.kind}</p>
-
-            <SewLine className="my-7 border-y-[3px] border-double border-ink-900 py-[3px] short:my-5" />
-
-            <h1 className="font-display text-[40px] uppercase leading-[0.98] text-ink-900 sm:text-[58px] short:text-[50px]">
-              {t.titleA}
-              <br />
-              <span className="text-leaf-700">{t.titleB}</span>
-            </h1>
-            <p className="mt-5 max-w-[50ch] text-[17px] leading-relaxed text-ink-900 short:mt-4">{t.lead}</p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 short:mt-6">
-              <Magnetic>
-                <Link href="/connect" className="btn btn-stamp group px-6 py-3.5 text-base">
-                  {t.ctaConnect}
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" strokeWidth={2.5} />
-                </Link>
-              </Magnetic>
-              <Link href="/irrigation" className="link-quiet">
-                {t.ctaIrrigation}
-                <ArrowUpRight className="h-4 w-4" strokeWidth={2.5} />
-              </Link>
-            </div>
-
-            {/* Inspection stamp */}
-            <StampIn className="stamp absolute -right-2 -top-7 h-24 w-24 p-2 text-[12px] sm:-right-8 sm:-top-8 sm:h-36 sm:w-36 sm:text-[17px]">
-              <span>
-                {t.stamp[0]}
-                <br />
-                {t.stamp[1]}
-                <br />
-                <span className="text-[9px] sm:text-[12px]">{t.stamp[2]}</span>
-              </span>
-            </StampIn>
-          </Reveal>
-
-          <Reveal y={-60} delay={0.25}>
-            <ReadingSheet />
-          </Reveal>
-        </div>
-      </section>
+      <AulHero />
 
       {/* ============================================ FIELD TRIAL BAND ===== */}
       <section className="bg-ink-900 text-paper">
