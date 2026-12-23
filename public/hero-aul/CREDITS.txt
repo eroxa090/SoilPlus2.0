@@ -1,0 +1,6 @@
+Surface scans (earth, dust, brick, thatch, timber, wool) and the environment light (env.webp, and the light
+baked into aul.bin) come from Poly Haven, licence CC0, https://polyhaven.com/license :
+brown_mud_dry, dry_ground_01, whitewashed_brick, reed_roof_03, weathered_peeling_timber,
+curly_teddy_natural, evening_field. Recompressed and regraded.
+sky.webp is cut from public/images/steppe.jpg (Unsplash). Everything else is made for SoilPlus:
+see scripts/hero-aul/README.md.
