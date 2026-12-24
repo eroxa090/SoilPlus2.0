@@ -43,6 +43,10 @@ function isReading(v: unknown): v is Reading {
   );
 }
 
+/** The firmware sends exactly 0 when the temperature sensor is missing. */
+const hasTemp = (r: Reading) => r.temp !== 0;
+const tempText = (r: Reading) => (hasTemp(r) ? `${r.temp.toFixed(1)} °C` : "no sensor");
+
 function isMsg(v: unknown): v is Msg {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
@@ -104,7 +108,9 @@ function diagnose(reading: Reading, crop?: Crop) {
 
   // Temperature
   if (crop) {
-    if (reading.temp < crop.tOptMin) {
+    if (!hasTemp(reading)) {
+      // nothing measured, nothing to say
+    } else if (reading.temp < crop.tOptMin) {
       flags.push({ metric: "Temp", state: "low", msg: `Soil ${reading.temp.toFixed(1)} °C is cool for ${crop.name}.` });
       risks.push("Cold soil slows microbial nitrogen cycling and root elongation.");
     } else if (reading.temp > crop.tOptMax) {
@@ -122,7 +128,7 @@ function diagnose(reading: Reading, crop?: Crop) {
       if (reading.ph < c.phMin || reading.ph > c.phMax) score -= 25;
       if (reading.moist < c.wOptMin || reading.moist > c.wOptMax) score -= 25;
       if (reading.tds > c.ecMax) score -= 25;
-      if (reading.temp < c.tOptMin || reading.temp > c.tOptMax) score -= 15;
+      if (hasTemp(reading) && (reading.temp < c.tOptMin || reading.temp > c.tOptMax)) score -= 15;
       return { crop: c, score: Math.max(score, 0) };
     })
     .sort((a, b) => b.score - a.score);
@@ -241,7 +247,7 @@ function systemPrompt(
   if (reading) {
     lines.push(
       `LIVE SOIL READING (ESP32, 200 ms broadcast):`,
-      `  temp=${reading.temp.toFixed(1)} °C · pH=${reading.ph.toFixed(2)} · TDS=${reading.tds} ppm · moisture=${reading.moist}%`,
+      `  temp=${tempText(reading)} · pH=${reading.ph.toFixed(2)} · TDS=${reading.tds} ppm · moisture=${reading.moist}%`,
     );
   } else {
     lines.push(
@@ -329,7 +335,7 @@ function offlineReply(
 
   const parts: string[] = [];
   parts.push(
-    `Live soil: ${reading.temp.toFixed(1)} °C · pH ${reading.ph.toFixed(2)} · ${reading.tds} ppm TDS · ${reading.moist}% moisture.`,
+    `Live soil: ${tempText(reading)} · pH ${reading.ph.toFixed(2)} · ${reading.tds} ppm TDS · ${reading.moist}% moisture.`,
   );
 
   if (crop && diag) {
