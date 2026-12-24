@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "SoilPlus",
+    "slug": "soilplus",
+    "scheme": "soilplus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#EAE7DF",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "kz.soilplus.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Чтобы найти прибор SoilPlus, подключённый к раздаче вашего телефона.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "kz.soilplus.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D140C",
+        "foregroundImage": "./assets/icon-foreground.png"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/icon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1D140C",
+          "image": "./assets/icon-foreground.png",
+          "imageWidth": 220
+        }
+      ],
+      "expo-localization"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
