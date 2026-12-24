@@ -1,6 +1,6 @@
-import { Reveal } from "@/components/motion/Motion";
+import Image from "next/image";
 
-/** Kraft tag that frames the login and sign-up forms. */
+/** Sign-in, sign-up and password pages: a plain sheet in front of the evening aul. */
 export default function AuthCard({
   title,
   sub,
@@ -13,20 +13,15 @@ export default function AuthCard({
   footer: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-220px)] max-w-md flex-col justify-center px-5 py-12 sm:px-8">
-      <Reveal y={30} className="stitch relative rounded-md bg-white p-7 shadow-soft sm:p-9">
-        <div className="mb-7 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-leaf-700 font-stamp text-lg text-paper shadow-[0_2px_0_0_#1F2A12]">
-            S<span className="text-leaf-300">+</span>
-          </span>
-          <div>
-            <h1 className="text-3xl uppercase leading-none text-ink-900">{title}</h1>
-            <p className="mt-1 text-sm text-ink-500">{sub}</p>
-          </div>
-        </div>
+    <main className="wrap relative isolate flex min-h-[100svh] items-center overflow-hidden bg-ink-900 pb-14 pt-28">
+      <Image src="/images/aul/auth.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[80%_50%]" />
+      <div aria-hidden className="page-shade absolute inset-0 -z-10" />
+      <div className="w-full max-w-[460px] rounded-lg bg-white p-6 shadow-card-hover sm:p-9">
+        <h1 className="text-[38px] leading-none text-ink-900">{title}</h1>
+        <p className="mb-7 mt-3 text-ink-500">{sub}</p>
         {children}
-        <div className="mt-7 border-t-2 border-dashed border-ink-900/15 pt-5 text-center text-sm text-ink-500">{footer}</div>
-      </Reveal>
+        <div className="mt-7 border-t border-ink-900/15 pt-5 text-ink-500">{footer}</div>
+      </div>
     </main>
   );
 }
@@ -42,7 +37,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-center gap-1.5 font-display text-sm uppercase tracking-wide text-ink-700">
+      <span className="mb-1.5 flex items-center gap-2 font-bold text-ink-700">
         {icon}
         {label}
       </span>

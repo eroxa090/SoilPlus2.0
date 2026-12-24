@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Погода",
-  eyebrow: "Полив по погоде",
   title: "Поливать сегодня или подождать?",
   lead: "Прогноз на 5 дней и готовый ответ: поливать сегодня или отложить. Учитываем осадки, температуру, ветер и влажность воздуха.",
   placeholder: "Город: Уральск, Алматы, Атырау…",
@@ -30,7 +29,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Weather",
-  eyebrow: "Weather-aware irrigation",
   title: "Water today or wait?",
   lead: "A 5-day forecast and a straight answer: water today or hold off. We weigh rain, temperature, wind and air humidity.",
   placeholder: "City: Uralsk, Almaty, Atyrau…",

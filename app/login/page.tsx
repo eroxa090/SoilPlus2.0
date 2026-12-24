@@ -88,7 +88,7 @@ function LoginInner() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="input border-2"
+            className="input"
             autoComplete="email"
           />
         </Field>
@@ -99,7 +99,7 @@ function LoginInner() {
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={8}
-            className="input border-2"
+            className="input"
             autoComplete="current-password"
           />
         </Field>
@@ -108,7 +108,7 @@ function LoginInner() {
         </p>
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+          <div role="alert" className="flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>

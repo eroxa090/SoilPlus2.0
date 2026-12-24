@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "ИИ-агроном",
-  eyebrow: "ИИ-агроном",
   title: "Спросите своё поле",
   lead: "Gemini 2.5 Flash видит те же показания ESP32, что и панель. Спрашивайте о рисках, нормах полива и о том, какая культура подойдёт этой почве.",
   live: "Живой поток",
@@ -43,7 +42,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "AI agronomist",
-  eyebrow: "AI agronomist",
   title: "Talk to your field",
   lead: "Gemini 2.5 Flash reads the same ESP32 stream as the dashboard. Ask about risks, irrigation norms, or which crop fits this soil.",
   live: "Live stream",

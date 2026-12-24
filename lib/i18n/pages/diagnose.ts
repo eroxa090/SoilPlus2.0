@@ -2,7 +2,6 @@ import type { Lang } from "../dict";
 
 const ru = {
   crumb: "Диагностика",
-  eyebrow: "ИИ-диагностика по фото",
   title: "Что с растением?",
   lead: "Загрузите фото листа, плода или стебля — агроном SoilPlus на базе Gemini Vision определит болезнь, вредителя или нехватку питания и даст конкретные шаги для защиты урожая.",
   step1: "Загрузите фото",
@@ -42,7 +41,6 @@ const ru = {
 
 const en: typeof ru = {
   crumb: "Diagnose",
-  eyebrow: "AI photo diagnosis",
   title: "What's wrong with the plant?",
   lead: "Upload a photo of a leaf, fruit or stem — the SoilPlus agronomist, built on Gemini Vision, identifies the disease, pest or nutrient deficiency and gives concrete steps to protect the harvest.",
   step1: "Upload a photo",

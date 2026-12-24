@@ -33,26 +33,21 @@ export default async function Footer() {
   ];
 
   return (
-    <footer className="mt-24 bg-paper-alt/60">
-      <OrnamentBand className="text-ink-900/35" />
-      <div className="mx-auto grid max-w-[1280px] grid-cols-2 gap-10 px-5 pb-12 pt-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="bg-[#1D140C] text-[#FBF4E6]">
+      <OrnamentBand height={22} className="bg-[#5B2114] text-[#EFE2C8]" />
+      <div className="wrap grid grid-cols-2 gap-x-8 gap-y-10 pb-12 pt-14 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
-          <Link href="/" className="inline-flex items-center gap-2.5 text-ink-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-leaf-700 font-stamp text-[15px] text-paper shadow-[0_2px_0_0_#1F2A12]">
-              S<span className="text-leaf-300">+</span>
-            </span>
-            <span className="font-display text-[19px] font-semibold uppercase tracking-wide">SoilPlus</span>
-          </Link>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-500">{t.tagline}</p>
+          <Link href="/" className="text-[27px] font-extrabold tracking-[-0.015em]">SoilPlus</Link>
+          <p className="mt-3 max-w-[22em] text-[#E6DAC5]">{t.tagline}</p>
         </div>
 
         {columns.map((col) => (
           <div key={col.title}>
-            <p className="font-mono text-xs text-ink-500">{col.title}</p>
-            <ul className="mt-4 space-y-2.5">
+            <p className="font-bold">{col.title}</p>
+            <ul className="mt-2">
               {col.items.map((i) => (
                 <li key={i.href}>
-                  <Link href={i.href} className="text-sm text-ink-700 transition-colors hover:text-leaf-700">
+                  <Link href={i.href} className="inline-flex min-h-[38px] items-center text-[#E6DAC5] underline decoration-transparent decoration-2 underline-offset-4 transition-colors hover:text-[#FBF4E6] hover:decoration-current">
                     {i.label}
                   </Link>
                 </li>
@@ -61,13 +56,7 @@ export default async function Footer() {
           </div>
         ))}
       </div>
-
-      <div className="border-t border-ink-100">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-2 px-5 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:px-8">
-          <p>{t.copyright}</p>
-          <p className="font-mono">{t.motto}</p>
-        </div>
-      </div>
+      <p className="wrap border-t border-[#FBF4E6]/15 py-5 text-sm text-[#E6DAC5]">{t.copyright}</p>
     </footer>
   );
 }

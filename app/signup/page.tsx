@@ -83,7 +83,7 @@ function SignupInner() {
             onChange={(e) => setName(e.target.value)}
             required
             maxLength={80}
-            className="input border-2"
+            className="input"
             autoComplete="name"
           />
         </Field>
@@ -93,7 +93,7 @@ function SignupInner() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="input border-2"
+            className="input"
             autoComplete="email"
           />
         </Field>
@@ -104,13 +104,13 @@ function SignupInner() {
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={8}
-            className="input border-2"
+            className="input"
             autoComplete="new-password"
           />
         </Field>
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-md border-2 border-stamp-500/40 bg-rose-50 p-3 text-sm text-stamp-600">
+          <div role="alert" className="flex items-start gap-2 rounded-md border border-ember-500/40 bg-ember-50 p-3 text-sm text-ember-600">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -130,7 +130,7 @@ function SignupInner() {
           )}
         </button>
 
-        <p className="text-[11px] leading-snug text-ink-500">{t.privacy}</p>
+        <p className="text-[15px] leading-snug text-ink-500">{t.privacy}</p>
       </form>
     </AuthCard>
   );

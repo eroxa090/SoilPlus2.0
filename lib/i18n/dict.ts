@@ -20,6 +20,7 @@ const ru = {
     signup: "Регистрация",
     logout: "Выйти",
     menu: "Меню",
+    closeMenu: "Закрыть меню",
     language: "Язык интерфейса",
     home: "Главная",
   },
@@ -34,7 +35,6 @@ const ru = {
     dashboard: "Панель",
     connect: "Подключить датчик",
     ownerOnly: "Только для владельцев датчика",
-    strip: "Датчик почвы и ИИ-агроном · Уральск, ЗКО · сделано для фермеров Казахстана",
   },
   status: {
     idle: "Не подключён",
@@ -63,7 +63,6 @@ const ru = {
       shop: "Магазин",
     },
     copyright: "© 2026 SoilPlus · Уральск, Казахстан · Беккалиев Султан и Мураткали Ерсултан",
-    motto: "Точное земледелие для Центральной Азии",
   },
   home: {
     aul: {
@@ -85,7 +84,6 @@ const ru = {
         temp: { name: "Температура", where: "на глубине 5 см" },
         moist: { name: "Влажность", where: "до глубины 7 см" },
       },
-      closeMenu: "Закрыть меню",
     },
     statsLabel: "Результаты полевых испытаний",
     stats: [
@@ -94,15 +92,7 @@ const ru = {
       { v: "±8,3%", l: "расхождение с агрономом" },
       { v: "< 1", l: "сезон окупаемости" },
     ],
-    specs: [
-      "ESP32 · Wi-Fi",
-      "4 датчика · 5 замеров в секунду",
-      "12 культур · нормы КазНИИЗ и FAO-56",
-      "Gemini 2.5 Flash",
-      "Проверено в поле · Западный Казахстан",
-    ],
     how: {
-      eyebrow: "Способ применения",
       title: "Три шага от зонда до решения",
       lead: "Никаких таблиц с сырыми цифрами. Только готовый ответ: что делать с полем сегодня.",
       open: "Открыть",
@@ -125,7 +115,6 @@ const ru = {
       ],
     },
     measures: {
-      eyebrow: "Состав",
       title: "Что зонд меряет в земле",
       lead: "Четыре числа, от которых зависит урожай. Каждое губит его по-своему, SoilPlus следит за всеми сразу.",
       cta: "Открыть живую панель",
@@ -141,13 +130,11 @@ const ru = {
       ],
     },
     crops: {
-      eyebrow: "Каталог культур",
       title: "12 культур с нормами КазНИИЗ",
       lead: "Для каждой культуры заданы свои границы влажности, pH, солей и температуры. Выберите культуру, остальное посчитает калькулятор.",
       cta: "Открыть калькулятор",
     },
     final: {
-      eyebrow: "Готов к посеву",
       title: "90 секунд до первого замера",
       steps: ["Включите хотспот", "Вставьте IP платы", "Читайте почву"],
       cta: "Начать настройку",
@@ -169,6 +156,7 @@ const en: Dict = {
     signup: "Sign up",
     logout: "Log out",
     menu: "Menu",
+    closeMenu: "Close menu",
     language: "Interface language",
     home: "Home",
   },
@@ -183,7 +171,6 @@ const en: Dict = {
     dashboard: "Dashboard",
     connect: "Connect sensor",
     ownerOnly: "Sensor owners only",
-    strip: "Soil sensor and AI agronomist · Uralsk, West Kazakhstan · built for farmers",
   },
   status: {
     idle: "Offline",
@@ -212,7 +199,6 @@ const en: Dict = {
       shop: "Shop",
     },
     copyright: "© 2026 SoilPlus · Uralsk, Kazakhstan · Sultan Bekkaliev & Ersultan Muratkali",
-    motto: "Precision agriculture for Central Asia",
   },
   home: {
     aul: {
@@ -234,7 +220,6 @@ const en: Dict = {
         temp: { name: "Temperature", where: "5 cm down" },
         moist: { name: "Moisture", where: "down to 7 cm" },
       },
-      closeMenu: "Close menu",
     },
     statsLabel: "Field trial results",
     stats: [
@@ -243,15 +228,7 @@ const en: Dict = {
       { v: "±8.3%", l: "gap vs. agronomist" },
       { v: "< 1", l: "season to pay back" },
     ],
-    specs: [
-      "ESP32 · Wi-Fi",
-      "4 sensors · 5 readings a second",
-      "12 crops · KazNIIZ and FAO-56 norms",
-      "Gemini 2.5 Flash",
-      "Field-tested · West Kazakhstan",
-    ],
     how: {
-      eyebrow: "Directions for use",
       title: "Three steps from probe to decision",
       lead: "No tables of raw numbers. Just the answer: what to do with the field today.",
       open: "Open",
@@ -274,7 +251,6 @@ const en: Dict = {
       ],
     },
     measures: {
-      eyebrow: "Contents",
       title: "What the probe measures",
       lead: "Four numbers a harvest depends on. Each ruins it in its own way; SoilPlus watches all four at once.",
       cta: "Open live dashboard",
@@ -290,13 +266,11 @@ const en: Dict = {
       ],
     },
     crops: {
-      eyebrow: "Crop catalogue",
       title: "12 crops with KazNIIZ norms",
       lead: "Every crop has its own bands for moisture, pH, salts and temperature. Pick one and the calculator does the rest.",
       cta: "Open calculator",
     },
     final: {
-      eyebrow: "Ready to sow",
       title: "90 seconds to the first reading",
       steps: ["Turn on the hotspot", "Paste the board's IP", "Read your soil"],
       cta: "Start setup",

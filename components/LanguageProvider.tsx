@@ -1,8 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useId, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { DICTS, LANG_COOKIE, type Dict, type Lang } from "@/lib/i18n/dict";
 
 /**
@@ -48,49 +47,4 @@ export function useLang() {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error("useLang must be used inside <LanguageProvider>");
   return ctx;
-}
-
-export function LangSwitch({
-  className = "",
-  tone = "light",
-}: {
-  className?: string;
-  tone?: "light" | "dark";
-}) {
-  const { lang, setLang, t } = useLang();
-  const dark = tone === "dark";
-  // One pill per switch instance, so two switches on a page don't share it.
-  const pill = useId();
-  return (
-    <div
-      role="group"
-      aria-label={t.common.language}
-      className={`inline-flex items-center font-mono text-[11px] ${className}`}
-    >
-      {(["ru", "en"] as const).map((l, i) => (
-        <span key={l} className="flex items-center">
-          {i > 0 && <span className={dark ? "px-1 text-paper/30" : "px-1 text-ink-300"}>/</span>}
-          <button
-            type="button"
-            onClick={() => setLang(l)}
-            aria-pressed={lang === l}
-            className={`relative rounded-sm px-1.5 py-0.5 uppercase transition-colors ${
-              lang === l
-                ? dark ? "text-ink-900" : "text-paper"
-                : dark ? "text-paper/60 hover:text-paper" : "text-ink-500 hover:text-ink-900"
-            }`}
-          >
-            {lang === l && (
-              <motion.span
-                layoutId={pill}
-                className={`absolute inset-0 rounded-sm ${dark ? "bg-amber-100" : "bg-ink-900"}`}
-                transition={{ type: "spring", stiffness: 520, damping: 34 }}
-              />
-            )}
-            <span className="relative">{l}</span>
-          </button>
-        </span>
-      ))}
-    </div>
-  );
 }
