@@ -66,7 +66,7 @@ export default function ChatPage() {
         body: JSON.stringify({
           messages: next.map((m) => ({ role: m.role, content: m.content })),
           reading: latest
-            ? { temp: latest.temp, ph: latest.ph, tds: latest.tds, moist: latest.moist }
+            ? { temp: latest.temp, ph: latest.ph, tds: latest.tds, moist: latest.moist, tdsUnsure: latest.tdsUnsure }
             : null,
           cropId: cropId || undefined,
           areaM2: areaM2 > 0 ? areaM2 : undefined,

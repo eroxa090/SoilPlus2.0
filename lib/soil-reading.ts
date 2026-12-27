@@ -9,7 +9,12 @@ export type SoilReading = {
   ph: number;
   tds: number;
   moist: number;
+  /** The salt figure is not to be believed, see `readOldBoard`. Absent when it is fine. */
+  tdsUnsure?: true;
 };
+
+/** The reading to count water from: a salt figure nobody can vouch for must not add any. */
+export const forAdvice = (r: SoilReading): SoilReading => (r.tdsUnsure ? { ...r, tds: 0 } : r);
 
 /** The board broadcasts on this port, five times a second. */
 export const BOARD_PORT = 81;
@@ -33,10 +38,14 @@ const isReading = (v: unknown): v is RawReading => {
  * read acidic. The error is an exact mirror (true pH = 14 − sent pH), so it
  * is undone here for boards that have not been reflashed. Version-2 boards
  * send `fw`, and their values pass through untouched.
+ *
+ * The same old firmware reports a missing temperature sensor as 0 °C and then
+ * corrects the salt for that cold, which more than doubles it. How much exactly
+ * depends on the board's own calibration, so it cannot be undone, only flagged.
  */
-const correctLegacyPh = ({ temp, ph, tds, moist, fw }: RawReading): SoilReading => {
-  const mirrored = !(typeof fw === "number" && fw >= 2);
-  return { temp, ph: mirrored ? Math.round((14 - ph) * 100) / 100 : ph, tds, moist };
+const readOldBoard = ({ temp, ph, tds, moist, fw }: RawReading): SoilReading => {
+  if (typeof fw === "number" && fw >= 2) return { temp, ph, tds, moist };
+  return { temp, ph: Math.round((14 - ph) * 100) / 100, tds, moist, ...(temp === 0 && { tdsUnsure: true as const }) };
 };
 
 /** One frame from the board → a reading, or null for the greeting and anything malformed. */
@@ -44,7 +53,7 @@ export function parseFrame(frame: unknown): SoilReading | null {
   if (typeof frame !== "string") return null;
   try {
     const parsed: unknown = JSON.parse(frame);
-    return isReading(parsed) ? correctLegacyPh(parsed) : null;
+    return isReading(parsed) ? readOldBoard(parsed) : null;
   } catch {
     return null;
   }
@@ -77,7 +86,7 @@ export function createSmoother({ maxAgeMs = Infinity, now = () => performance.no
       kept.push({ at, r });
       kept = kept.slice(-MEDIAN_OF).filter((k) => at - k.at <= maxAgeMs);
       const mid = (key: "ph" | "tds" | "moist") => median(kept.map((k) => k.r[key]));
-      return { temp: r.temp, ph: Math.round(mid("ph") * 100) / 100, tds: Math.round(mid("tds")), moist: Math.round(mid("moist")) };
+      return { ...r, ph: Math.round(mid("ph") * 100) / 100, tds: Math.round(mid("tds")), moist: Math.round(mid("moist")) };
     },
     /** Another board, another soil: nothing of the old one may leak into the new median. */
     reset() {

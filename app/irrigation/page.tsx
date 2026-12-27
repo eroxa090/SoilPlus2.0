@@ -11,6 +11,7 @@ import PageHeader from "@/components/PageHeader";
 import { AnimatedNumber, Reveal } from "@/components/motion/Motion";
 import { CROPS, type Crop } from "@/lib/crops";
 import { computeIrrigation, URGENCY_STYLE } from "@/lib/irrigation";
+import { forAdvice } from "@/lib/soil-reading";
 import { IRRIGATION } from "@/lib/i18n/pages/irrigation";
 
 type AreaUnit = "m2" | "ha" | "sot";
@@ -85,7 +86,7 @@ export default function IrrigationPage() {
     () =>
       computeIrrigation({
         crop,
-        reading,
+        reading: forAdvice(reading),
         areaM2: Math.max(areaM2, 1),
         lang,
       }),
