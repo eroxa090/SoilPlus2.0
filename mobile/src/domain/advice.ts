@@ -51,8 +51,7 @@ export function advise(crop: Crop, measured: SoilReading, areaM2: number): Advic
   if (r.eventsNeeded === 0) return { kind: "enough", checkInHours: r.nextCheckHours, factors };
   return {
     kind: "water",
-    // The formula rounds to 5 litres, which on a small bed is a quarter of the answer or all of it
-    litres: r.litresPerEvent >= 100 ? r.litresPerEvent : Math.max(1, Math.round(r.litresPerM2PerEvent * areaM2)),
+    litres: r.litresPerEvent,
     litresPerM2: r.litresPerM2PerEvent,
     times: r.eventsNeeded,
     hoursBetween: r.hoursBetweenEvents,

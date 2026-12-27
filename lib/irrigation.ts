@@ -90,6 +90,12 @@ export type IrrigationResult = {
  */
 const MAX_LITRES_PER_M2_PER_EVENT = 35;
 
+/**
+ * Litres as they are poured: to 5 L, but to 1 L below 100, where 5 L is a
+ * noticeable share of the answer (a 1 m² bed used to be told "0 L").
+ */
+const toPour = (n: number) => (n >= 100 ? Math.round(n / 5) * 5 : n > 1 ? Math.round(n) : Math.ceil(n));
+
 export function computeIrrigation({
   crop,
   reading,
@@ -133,7 +139,7 @@ export function computeIrrigation({
 
   // 4) Volume: V = ΔW × НВ × D × ρ × S × K_pH × K_EC  → kg ≈ L
   const litresRaw = deltaW * crop.rootDepth * soilDensity * areaM2 * kPh * kEc;
-  const litres = Math.round(litresRaw / 5) * 5;
+  const litres = toPour(litresRaw);
   const litresPerM2Total = areaM2 > 0 ? litresRaw / areaM2 : 0;
 
   // 5) Urgency
@@ -161,7 +167,7 @@ export function computeIrrigation({
       ? 0
       : Math.max(1, Math.ceil(litresPerM2Total / MAX_LITRES_PER_M2_PER_EVENT));
   const litresPerEvent =
-    eventsNeeded > 0 ? Math.round(litres / eventsNeeded / 5) * 5 : 0;
+    eventsNeeded > 0 ? toPour(litres / eventsNeeded) : 0;
   const litresPerM2PerEvent =
     eventsNeeded > 0 ? +(litresPerM2Total / eventsNeeded).toFixed(1) : 0;
 
