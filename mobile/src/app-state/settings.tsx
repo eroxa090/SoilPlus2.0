@@ -6,7 +6,7 @@ const KEY = "settings";
 
 export const loadSettings = async (store: Store, deviceLang: string | undefined) => readSettings(await store.setting(KEY), deviceLang);
 
-type Value = { settings: Settings; get(): Settings; update(patch: Partial<Settings>): void };
+type Value = { settings: Settings; get(): Settings; /** Takes effect at once. Resolves to false when the phone could not keep it for next time. */ update(patch: Partial<Settings>): Promise<boolean> };
 const Context = createContext<Value | null>(null);
 
 export function SettingsProvider({ store, initial, children }: { store: Store; initial: Settings; children: React.ReactNode }) {
@@ -14,11 +14,13 @@ export function SettingsProvider({ store, initial, children }: { store: Store; i
   const current = useRef(initial);
   const get = useCallback(() => current.current, []);
   const update = useCallback(
-    (patch: Partial<Settings>) => {
+    (patch: Partial<Settings>): Promise<boolean> => {
       current.current = { ...current.current, ...patch };
       set(current.current);
-      // a setting that failed to save costs one tap next time; it is not worth stopping the farmer
-      store.saveSetting(KEY, JSON.stringify(current.current)).catch(() => {});
+      return store.saveSetting(KEY, JSON.stringify(current.current)).then(
+        () => true,
+        () => false,
+      );
     },
     [store],
   );

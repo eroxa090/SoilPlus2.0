@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
-import { correctPh } from "@/domain/ph-correction";
 import { useSettings } from "@/app-state/settings";
 import { DeviceController, type DeviceState } from "./controller";
+import { withCorrection } from "./readings";
 import { wifiLink } from "./wifi-link";
 
 type Device = { state: DeviceState; find(): void; connect(address: string): void; stop(): void };
@@ -12,7 +12,7 @@ const Context = createContext<Device | null>(null);
 export function DeviceProvider({ children }: { children: React.ReactNode }) {
   const { get, settings, update } = useSettings();
   const controller = useMemo(
-    () => new DeviceController(wifiLink, { last: () => get().lastAddress, remember: (lastAddress) => update({ lastAddress }) }),
+    () => new DeviceController(wifiLink, { last: () => get().lastAddress, remember: (lastAddress) => void update({ lastAddress }) }),
     [get, update],
   );
   const raw = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
@@ -25,7 +25,7 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const look = () => {
       const { status } = controller.getState();
-      if (!stopped.current && (status === "idle" || status === "notFound")) void controller.find();
+      if (!stopped.current && (status === "idle" || status === "notFound" || status === "noAnswer")) void controller.find();
     };
     look();
     const sub = AppState.addEventListener("change", (next) => {
@@ -39,8 +39,7 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
   }, [controller]);
 
   const device = useMemo<Device>(() => {
-    const state: DeviceState =
-      raw.status === "live" && raw.reading ? { ...raw, reading: { ...raw.reading, ph: correctPh(raw.reading.ph, settings.phCorrection) } } : raw;
+    const state = withCorrection(raw, settings.phCorrection);
     const start = (go: () => void) => {
       stopped.current = false;
       go();

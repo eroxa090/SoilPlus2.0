@@ -5,6 +5,7 @@
     "scheme": "soilplus",
     "version": "0.1.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "backgroundColor": "#EAE7DF",
     "ios": {
@@ -21,7 +22,8 @@
       "package": "kz.soilplus.app",
       "adaptiveIcon": {
         "backgroundColor": "#1D140C",
-        "foregroundImage": "./assets/icon-foreground.png"
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png"
       },
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

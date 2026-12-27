@@ -21,9 +21,14 @@ export type Measurement = {
   reading: SoilReading;
   /** Litres for one watering; 0 when none was needed. */
   litres: number;
+  /** How many such waterings were advised; 0 when none, or when the app did not write it down yet. */
+  times: number;
 };
 
 export const areaM2 = (p: Pick<Plot, "area" | "unit">) => p.area * UNIT_TO_M2[p.unit];
+
+/** Smaller than this is a flower pot, and the formula is not made for it. */
+export const MIN_AREA_M2 = 1;
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 

@@ -1,6 +1,6 @@
 import type { Measurement, Plot } from "@/domain/model";
 
-/** Everything the app remembers. On a phone this is SQLite (sqlite-store.ts). */
+/** Everything the app remembers. On a phone this is SQLite (open-store.ts). */
 export interface Store {
   plots(): Promise<Plot[]>;
   savePlot(plot: Plot): Promise<void>;

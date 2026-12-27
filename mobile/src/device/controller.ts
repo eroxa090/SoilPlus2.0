@@ -10,6 +10,8 @@ export type DeviceState =
   | { status: "connecting"; address: string }
   /** `reading` stays null until enough frames have come to trust the median. */
   | { status: "live"; address: string; reading: SoilReading | null }
+  /** An address typed by hand where nobody ever answered. It was not live, so nothing was lost. */
+  | { status: "noAnswer"; address: string }
   /** Was live, went silent. No reading here on purpose: an old number must not pass for a live one. */
   | { status: "lost"; address: string };
 
@@ -33,6 +35,8 @@ export class DeviceController {
   private frames = 0;
   private emittedAt = -Infinity;
   private retries = 0;
+  /** Has a board ever answered at this address? */
+  private met = false;
 
   constructor(
     private link: SoilLink,
@@ -78,13 +82,19 @@ export class DeviceController {
     }
     if (this.search !== search) return; // a newer action took over
     this.search = null;
-    if (address) this.connect(address);
+    if (address) this.start(address, true);
     else this.set({ status: "notFound" });
   }
 
+  /** An address given by the farmer: if nobody is there, say so instead of looking for some other board. */
   connect(address: string) {
     this.halt();
+    this.start(address, false);
+  }
+
+  private start(address: string, met: boolean) {
     this.retries = 0;
+    this.met = met;
     this.set({ status: "connecting", address });
     this.listen(address);
   }
@@ -100,6 +110,7 @@ export class DeviceController {
     this.smoother.reset(); // the probe may be in other soil by now
     const lost = () => {
       this.halt();
+      if (!this.met) return this.set({ status: "noAnswer", address });
       this.set({ status: "lost", address });
       this.retry = setTimeout(() => {
         if (this.retries++ < RETRIES) this.listen(address);
@@ -117,6 +128,7 @@ export class DeviceController {
         const reading = this.smoother.next(raw);
         if (++this.frames === 1) {
           this.retries = 0;
+          this.met = true;
           this.memory.remember(address);
           this.set({ status: "live", address, reading: null });
         }

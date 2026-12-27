@@ -17,7 +17,7 @@ const Context = createContext<Value | null>(null);
 export function PlotsProvider({ store, initial, children }: { store: Store; initial: Plot[]; children: React.ReactNode }) {
   const [plots, setPlots] = useState(initial);
   const { settings, update } = useSettings();
-  const choose = useCallback((plotId: string) => update({ plotId }), [update]);
+  const choose = useCallback((plotId: string) => void update({ plotId }), [update]);
   const save = useCallback(
     async (plot: Plot) => {
       await store.savePlot(plot);

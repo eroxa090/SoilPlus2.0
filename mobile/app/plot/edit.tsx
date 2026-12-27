@@ -3,12 +3,12 @@ import { useState } from "react";
 import { View } from "react-native";
 import { usePlots } from "@/app-state/plots";
 import { CROPS } from "@/domain/crops";
-import { newId, parseArea, type AreaUnit } from "@/domain/model";
+import { areaM2, MIN_AREA_M2, newId, parseArea, type AreaUnit } from "@/domain/model";
 import { useT } from "@/i18n/use-t";
 import { confirm } from "@/ui/confirm";
-import { Button, Choice, Field, Text } from "@/ui/kit";
+import { Button, Choice, ErrorText, Field, Text } from "@/ui/kit";
 import { Screen } from "@/ui/Screen";
-import { color } from "@/ui/theme";
+import { gap } from "@/ui/theme";
 
 export default function EditPlotScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -22,7 +22,10 @@ export default function EditPlotScreen() {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const area = parseArea(areaText);
+  const typed = parseArea(areaText);
+  const area = typed !== null && areaM2({ area: typed, unit }) >= MIN_AREA_M2 ? typed : null;
+  /** Opened by a link there is no screen behind this one. */
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/plots"));
 
   async function run(work: () => Promise<void>, then: () => void) {
     setBusy(true);
@@ -44,7 +47,7 @@ export default function EditPlotScreen() {
       () => save(plot),
       () => {
         if (!old) choose(plot.id);
-        router.back();
+        leave();
       },
     );
   }
@@ -52,14 +55,16 @@ export default function EditPlotScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: old ? t.plots.editTitle : t.plots.newTitle }} />
-      <Field label={t.plots.name} value={name} onChangeText={setName} placeholder={t.plots.namePh} maxLength={60} error={tried && !name.trim() ? t.plots.needName : null} />
-      <View style={{ gap: 8 }}>
+      <Field label={t.plots.name} value={name} onChangeText={setName} hint={t.plots.nameHint} maxLength={60} error={tried && !name.trim() ? t.plots.needName : null} />
+      <View style={{ gap: gap.s }}>
         <Text kind="strong">{t.plots.crop}</Text>
         <Choice value={cropId} onChange={setCropId} options={CROPS.map((c) => ({ value: c.id, label: cropName(c) }))} />
       </View>
-      <Field label={t.plots.area} value={areaText} onChangeText={setAreaText} keyboardType="decimal-pad" placeholder="6" maxLength={12} error={tried && area === null ? t.plots.needArea : null} />
-      <Choice<AreaUnit> value={unit} onChange={setUnit} options={(["sot", "ha", "m2"] as const).map((u) => ({ value: u, label: t.units[u] }))} />
-      {failed && <Text accessibilityLiveRegion="assertive" style={{ color: color.ember }}>{t.measure.saveFailed}</Text>}
+      <View style={{ gap: gap.s }}>
+        <Field label={t.plots.area} hint={t.plots.areaHint} value={areaText} onChangeText={setAreaText} keyboardType="decimal-pad" maxLength={12} error={tried && area === null ? t.plots.needArea : null} />
+        <Choice<AreaUnit> value={unit} onChange={setUnit} options={(["sot", "ha", "m2"] as const).map((u) => ({ value: u, label: t.units[u] }))} />
+      </View>
+      {failed && <ErrorText>{t.measure.saveFailed}</ErrorText>}
       <Button label={t.common.save} busy={busy} onPress={submit} />
       {old && <Button kind="danger" label={t.common.remove} disabled={busy} onPress={() => confirm(t.plots.removeQ, t.common.remove, t.common.cancel, () => void run(() => remove(old.id), () => router.dismissTo("/plots")))} />}
     </Screen>

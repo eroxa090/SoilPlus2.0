@@ -13,6 +13,8 @@ const OLD_ANDROID = "192.168.43";
 
 const range = (net: string, to: number) => Array.from({ length: to - 1 }, (_, i) => `${net}.${i + 2}`);
 
+export const IPHONE_HOTSPOT = range(IPHONE, 14);
+
 /**
  * Addresses worth trying, most likely first, none twice. `sure` means `own` really holds the
  * hotspot's network; without it the usual hotspot networks are tried as well.
@@ -21,9 +23,8 @@ export function candidates(own: string[], last: string | null, sure: boolean): s
   const list: string[] = [];
   if (last && isIpv4(last)) list.push(last);
   const nets = own.filter((ip) => PRIVATE.test(ip)).map((ip) => ip.split(".").slice(0, 3).join("."));
-  for (const net of nets) list.push(...range(net, net === IPHONE ? 14 : 254));
-  if (!sure && !nets.includes(IPHONE)) list.push(...range(IPHONE, 14));
-  if (!sure && !nets.includes(OLD_ANDROID)) list.push(...range(OLD_ANDROID, 254));
+  for (const net of nets) list.push(...(net === IPHONE ? IPHONE_HOTSPOT : range(net, 254)));
+  if (!sure) list.push(...IPHONE_HOTSPOT, ...range(OLD_ANDROID, 254));
   const mine = new Set(own);
   return [...new Set(list)].filter((ip) => !mine.has(ip));
 }

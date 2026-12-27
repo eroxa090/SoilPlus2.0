@@ -1,5 +1,6 @@
 import * as Network from "expo-network";
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 /**
  * Two questions JavaScript cannot ask on Android: which networks is this phone
@@ -11,6 +12,7 @@ type SoilNet = { addresses(): string[]; portAnswers(host: string, port: number, 
 const native = requireOptionalNativeModule<SoilNet>("SoilNet");
 
 export const canAskPorts = native !== null;
+export const isIphone = Platform.OS === "ios";
 
 /** This phone's addresses. Empty when the system will not say: discovery then tries the usual hotspot networks. */
 export async function ownAddresses(): Promise<string[]> {

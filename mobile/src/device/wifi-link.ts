@@ -1,11 +1,11 @@
 import { BOARD_PORT, parseFrame } from "@core/soil-reading";
-import { canAskPorts, ownAddresses, portAnswers } from "../../modules/soil-net";
-import { candidates, scan } from "./discovery";
+import { canAskPorts, isIphone, ownAddresses, portAnswers } from "../../modules/soil-net";
+import { candidates, IPHONE_HOTSPOT, isIpv4, scan } from "./discovery";
 import type { SoilLink } from "./link";
 import { FIRST_FRAME_MS } from "./timing";
 
-/** The board looks for the hotspot every 30 seconds, so one pass over the network can easily be too early. */
-const SEARCH_MS = 75_000;
+/** The board looks for the hotspot every 30 seconds and may miss once, so every address has to be asked again and again. */
+export const SEARCH_MS = 75_000;
 const PAUSE_MS = 2000;
 /** Real boards are always on 81; the simulator cannot be without root. */
 const PORT = Number(process.env.EXPO_PUBLIC_BOARD_PORT ?? BOARD_PORT);
@@ -77,29 +77,52 @@ const dropFound = () => {
 export const wifiLink: SoilLink = {
   async find({ lastAddress, signal, onProgress }) {
     dropFound();
+    if (signal.aborted) return null;
+    const over = new AbortController();
+    const end = () => over.abort();
+    signal.addEventListener("abort", end);
+    const deadline = setTimeout(end, SEARCH_MS);
     const start = performance.now();
-    const spent = () => performance.now() - start;
-    const report = () => onProgress(Math.min(1, spent() / SEARCH_MS));
-    const ticker = setInterval(report, 1000);
-    try {
-      while (!signal.aborted && spent() < SEARCH_MS) {
-        // read again each time: the farmer may only now be turning the hotspot on
-        const hit = await scan(
-          candidates(await ownAddresses(), lastAddress, canAskPorts),
-          async (address, stop) => ((await portAnswers(address, PORT)) && !stop.aborted ? meet(address, stop) : null),
-          { signal, parallel: canAskPorts ? 48 : 32, late: dispose },
-        );
-        if (hit) {
-          found = { address: hit.address, ws: hit.value };
-          if (!signal.aborted) return hit.address;
-          dropFound();
-          return null;
-        }
-        await wait(PAUSE_MS, signal);
+    const ticker = setInterval(() => onProgress(Math.min(1, (performance.now() - start) / SEARCH_MS)), 1000);
+
+    /** The first board met ends the search; one that answers a moment later is let go. */
+    const take = (address: string, ws: WebSocket) => {
+      if (found || over.signal.aborted) return dispose(ws);
+      found = { address, ws };
+      end();
+    };
+    // Without the native module an empty address cannot be told from a slow board and takes the whole
+    // wait. So the few likely ones get a loop each instead of queueing behind hundreds of empty ones.
+    const likely = canAskPorts ? [] : [...new Set([...(lastAddress && isIpv4(lastAddress) ? [lastAddress] : []), ...IPHONE_HOTSPOT])];
+    const insist = async (address: string) => {
+      while (!over.signal.aborted) {
+        const ws = await meet(address, over.signal);
+        if (ws) take(address, ws);
+        else await wait(PAUSE_MS, over.signal);
       }
-      return null;
+    };
+    const sweep = async () => {
+      while (!over.signal.aborted) {
+        // read again each time: the farmer may only now be turning the hotspot on
+        const own = await ownAddresses();
+        const list = candidates(own, lastAddress, isIphone || (canAskPorts && own.length > 0)).filter((ip) => !likely.includes(ip));
+        const hit = await scan(
+          list,
+          async (address, stop) => ((await portAnswers(address, PORT)) && !stop.aborted ? meet(address, stop) : null),
+          { signal: over.signal, parallel: canAskPorts ? 48 : 64, late: dispose },
+        );
+        if (hit) take(hit.address, hit.value);
+        else await wait(PAUSE_MS, over.signal);
+      }
+    };
+    try {
+      await Promise.all([sweep(), ...likely.map(insist)]);
+      if (signal.aborted) dropFound();
+      return found?.address ?? null;
     } finally {
+      clearTimeout(deadline);
       clearInterval(ticker);
+      signal.removeEventListener("abort", end);
     }
   },
 

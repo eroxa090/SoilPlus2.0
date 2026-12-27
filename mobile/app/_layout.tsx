@@ -44,7 +44,7 @@ export default function RootLayout() {
   if (boot === "failed") {
     const t = DICTS[deviceLang() === "kk" ? "kk" : "ru"];
     return (
-      <View style={{ flex: 1, justifyContent: "center", padding: gap.xl, gap: gap.m, backgroundColor: color.paper }}>
+      <View style={{ flex: 1, justifyContent: "center", padding: gap.xxl, gap: gap.m, backgroundColor: color.paper }}>
         <Text kind="head">{t.failTitle}</Text>
         <Text>{t.failBody}</Text>
       </View>

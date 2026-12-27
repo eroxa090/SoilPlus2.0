@@ -98,6 +98,39 @@ describe("DeviceController", () => {
     expect(s.opened).toEqual([]);
   });
 
+  it("says a typed address does not answer, and does not go looking for another board", async () => {
+    const s = setup();
+    s.c.connect("10.0.0.9");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s.c.getState()).toEqual({ status: "noAnswer", address: "10.0.0.9" });
+    expect(s.link.find).not.toHaveBeenCalled();
+    s.c.connect("10.0.0.2");
+    s.talk(2000);
+    s.close();
+    expect(s.c.getState().status).toBe("lost");
+  });
+
+  it("does not mix the old bed into the new one after a break", async () => {
+    const s = setup();
+    await s.c.find();
+    s.talk(4000, { ...soil, moist: 20 });
+    s.close();
+    vi.advanceTimersByTime(2000);
+    s.talk(900, { ...soil, moist: 60 });
+    expect(s.c.getState()).toMatchObject({ reading: { moist: 60 } });
+  });
+
+  it("does not redraw the screen at every frame", async () => {
+    const s = setup();
+    await s.c.find();
+    s.talk(2000);
+    const seen = vi.fn();
+    s.c.subscribe(seen);
+    s.talk(5000);
+    expect(seen.mock.calls.length).toBeLessThanOrEqual(10);
+    expect(seen.mock.calls.length).toBeGreaterThan(4);
+  });
+
   it("does nothing after stop", async () => {
     const s = setup();
     await s.c.find();

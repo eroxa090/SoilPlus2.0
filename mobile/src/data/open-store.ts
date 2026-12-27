@@ -8,10 +8,12 @@ const MIGRATIONS = [
    CREATE TABLE measurements (id TEXT PRIMARY KEY, plot_id TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE, at INTEGER NOT NULL, crop_id TEXT NOT NULL, temp REAL NOT NULL, ph REAL NOT NULL, tds REAL NOT NULL, moist REAL NOT NULL, litres REAL NOT NULL);
    CREATE INDEX measurements_by_plot ON measurements (plot_id, at DESC);
    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  `ALTER TABLE measurements ADD COLUMN times INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE measurements ADD COLUMN tds_unsure INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 type PlotRow = { id: string; name: string; crop_id: string; area: number; unit: Plot["unit"]; created_at: number };
-type MeasurementRow = { id: string; plot_id: string; at: number; crop_id: string; temp: number; ph: number; tds: number; moist: number; litres: number };
+type MeasurementRow = { id: string; plot_id: string; at: number; crop_id: string; temp: number; ph: number; tds: number; moist: number; litres: number; times: number; tds_unsure: number };
 
 async function migrate(db: SQLite.SQLiteDatabase) {
   await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
@@ -56,12 +58,12 @@ async function open(): Promise<Store> {
     },
     async measurements(plotId) {
       const rows = await db.getAllAsync<MeasurementRow>("SELECT * FROM measurements WHERE plot_id = ? ORDER BY at DESC", plotId);
-      return rows.map((r): Measurement => ({ id: r.id, plotId: r.plot_id, at: r.at, cropId: r.crop_id, reading: { temp: r.temp, ph: r.ph, tds: r.tds, moist: r.moist }, litres: r.litres }));
+      return rows.map((r): Measurement => ({ id: r.id, plotId: r.plot_id, at: r.at, cropId: r.crop_id, reading: { temp: r.temp, ph: r.ph, tds: r.tds, moist: r.moist, ...(r.tds_unsure && { tdsUnsure: true as const }) }, litres: r.litres, times: r.times }));
     },
     async addMeasurement(m) {
       await db.runAsync(
-        "INSERT INTO measurements (id, plot_id, at, crop_id, temp, ph, tds, moist, litres) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        m.id, m.plotId, m.at, m.cropId, m.reading.temp, m.reading.ph, m.reading.tds, m.reading.moist, m.litres,
+        "INSERT INTO measurements (id, plot_id, at, crop_id, temp, ph, tds, moist, litres, times, tds_unsure) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        m.id, m.plotId, m.at, m.cropId, m.reading.temp, m.reading.ph, m.reading.tds, m.reading.moist, m.litres, m.times, m.reading.tdsUnsure ? 1 : 0,
       );
     },
     async deleteMeasurement(id) {
