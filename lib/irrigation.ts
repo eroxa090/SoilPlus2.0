@@ -69,7 +69,7 @@ export type IrrigationResult = {
   urgency: "none" | "low" | "medium" | "high" | "critical";
   /** Human-readable status reasons, in the requested language. */
   reasons: string[];
-  /** Hours until the next sensor check. */
+  /** Hours until the next sensor check. After a watering, never before the water has soaked in. */
   nextCheckHours: number;
   /* ---------- watering schedule (added) ---------- */
   /** How many separate waterings are needed to cover the deficit. */
@@ -89,6 +89,15 @@ export type IrrigationResult = {
  * avoid surface runoff and deep percolation past the root zone. We pick 35.
  */
 const MAX_LITRES_PER_M2_PER_EVENT = 35;
+
+/** The least time water needs to reach the roots and the probe; also the shortest break between waterings. */
+const SOAK_HOURS = 12;
+
+/**
+ * Litres as they are poured: to 5 L, but to 1 L below 100, where 5 L is a
+ * noticeable share of the answer (a 1 m² bed used to be told "0 L").
+ */
+const toPour = (n: number) => (n >= 100 ? Math.round(n / 5) * 5 : n > 1 ? Math.round(n) : Math.ceil(n));
 
 export function computeIrrigation({
   crop,
@@ -133,7 +142,7 @@ export function computeIrrigation({
 
   // 4) Volume: V = ΔW × НВ × D × ρ × S × K_pH × K_EC  → kg ≈ L
   const litresRaw = deltaW * crop.rootDepth * soilDensity * areaM2 * kPh * kEc;
-  const litres = Math.round(litresRaw / 5) * 5;
+  const litres = toPour(litresRaw);
   const litresPerM2Total = areaM2 > 0 ? litresRaw / areaM2 : 0;
 
   // 5) Urgency
@@ -161,7 +170,7 @@ export function computeIrrigation({
       ? 0
       : Math.max(1, Math.ceil(litresPerM2Total / MAX_LITRES_PER_M2_PER_EVENT));
   const litresPerEvent =
-    eventsNeeded > 0 ? Math.round(litres / eventsNeeded / 5) * 5 : 0;
+    eventsNeeded > 0 ? toPour(litres / eventsNeeded) : 0;
   const litresPerM2PerEvent =
     eventsNeeded > 0 ? +(litresPerM2Total / eventsNeeded).toFixed(1) : 0;
 
@@ -170,7 +179,7 @@ export function computeIrrigation({
     eventsNeeded <= 1
       ? 0
       : urgency === "critical"
-        ? 12
+        ? SOAK_HOURS
         : urgency === "high"
           ? 18
           : 24;
@@ -187,12 +196,9 @@ export function computeIrrigation({
     );
   }
 
-  // 7) Next sensor check — shrinks with urgency
-  const nextCheckHours =
-    urgency === "none"     ? 24 :
-    urgency === "low"      ? 12 :
-    urgency === "medium"   ? 6  :
-    urgency === "high"     ? 3  : 1;
+  // 7) Next sensor check: right before the next watering, or once a single one has soaked in.
+  //    Measured sooner, the soil still reads dry and the farmer waters it twice.
+  const nextCheckHours = eventsNeeded === 0 ? 24 : eventsNeeded > 1 ? hoursBetweenEvents : SOAK_HOURS;
 
   return {
     litres,

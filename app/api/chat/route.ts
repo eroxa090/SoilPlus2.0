@@ -16,6 +16,8 @@ type Reading = {
   ph: number;
   tds: number;
   moist: number;
+  /** The board could not vouch for the salt figure, see lib/soil-reading.ts. */
+  tdsUnsure?: boolean;
 };
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -26,6 +28,8 @@ type Body = {
   cropId?: string;
   /** Optional plot area in m². */
   areaM2?: number;
+  /** The phone app has no web pages to send people to. */
+  client?: "app";
 };
 
 /* ==================================================================== */
@@ -36,12 +40,17 @@ function isReading(v: unknown): v is Reading {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
   return (
-    typeof o.temp === "number" &&
-    typeof o.ph === "number" &&
-    typeof o.tds === "number" &&
-    typeof o.moist === "number"
+    Number.isFinite(o.temp) &&
+    Number.isFinite(o.ph) &&
+    Number.isFinite(o.tds) &&
+    Number.isFinite(o.moist)
   );
 }
+
+/** The firmware sends exactly 0 when the temperature sensor is missing. */
+const hasTemp = (r: Reading) => r.temp !== 0;
+const tempText = (r: Reading) => (hasTemp(r) ? `${r.temp.toFixed(1)} °C` : "no sensor");
+const tdsText = (r: Reading) => (r.tdsUnsure ? "not measured" : `${r.tds} ppm`);
 
 function isMsg(v: unknown): v is Msg {
   if (!v || typeof v !== "object") return false;
@@ -91,7 +100,9 @@ function diagnose(reading: Reading, crop?: Crop) {
 
   // TDS / salinity
   if (crop) {
-    if (reading.tds > crop.ecMax) {
+    if (reading.tdsUnsure) {
+      // no figure to trust, nothing to say
+    } else if (reading.tds > crop.ecMax) {
       flags.push({ metric: "TDS", state: "high", msg: `Salinity ${reading.tds} ppm exceeds ${crop.ecMax} ppm ceiling.` });
       risks.push("Osmotic stress reduces water uptake — yield loss accelerates at these salinity levels.");
     } else if (reading.tds < 150) {
@@ -104,7 +115,9 @@ function diagnose(reading: Reading, crop?: Crop) {
 
   // Temperature
   if (crop) {
-    if (reading.temp < crop.tOptMin) {
+    if (!hasTemp(reading)) {
+      // nothing measured, nothing to say
+    } else if (reading.temp < crop.tOptMin) {
       flags.push({ metric: "Temp", state: "low", msg: `Soil ${reading.temp.toFixed(1)} °C is cool for ${crop.name}.` });
       risks.push("Cold soil slows microbial nitrogen cycling and root elongation.");
     } else if (reading.temp > crop.tOptMax) {
@@ -121,8 +134,8 @@ function diagnose(reading: Reading, crop?: Crop) {
       let score = 100;
       if (reading.ph < c.phMin || reading.ph > c.phMax) score -= 25;
       if (reading.moist < c.wOptMin || reading.moist > c.wOptMax) score -= 25;
-      if (reading.tds > c.ecMax) score -= 25;
-      if (reading.temp < c.tOptMin || reading.temp > c.tOptMax) score -= 15;
+      if (!reading.tdsUnsure && reading.tds > c.ecMax) score -= 25;
+      if (hasTemp(reading) && (reading.temp < c.tOptMin || reading.temp > c.tOptMax)) score -= 15;
       return { crop: c, score: Math.max(score, 0) };
     })
     .sort((a, b) => b.score - a.score);
@@ -145,7 +158,8 @@ export async function POST(req: Request) {
 
   let body: Partial<Body> = {};
   try {
-    body = (await req.json()) as Partial<Body>;
+    const sent: unknown = await req.json();
+    if (sent && typeof sent === "object") body = sent as Partial<Body>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -161,8 +175,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "messages[] is required" }, { status: 400 });
   }
 
-  const reading = isReading(body.reading) ? body.reading : null;
-  const crop = body.cropId ? getCrop(body.cropId) : undefined;
+  const reading = isReading(body.reading) ? { ...body.reading, ...(body.reading.tdsUnsure && { tds: 0 }) } : null;
+  const crop = typeof body.cropId === "string" ? getCrop(body.cropId) : undefined;
+  // It goes into the prompt, so only a sensible number gets there
+  const areaM2 = typeof body.areaM2 === "number" && body.areaM2 > 0 && body.areaM2 <= 1e10 ? body.areaM2 : undefined;
+  const inApp = body.client === "app";
   const diag = reading ? diagnose(reading, crop) : null;
 
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -170,7 +187,7 @@ export async function POST(req: Request) {
   // Offline path — still useful: hand-crafted response built from diagnostics.
   if (!apiKey) {
     return NextResponse.json({
-      reply: offlineReply(messages[messages.length - 1].content, reading, crop, diag, body.areaM2),
+      reply: offlineReply(messages[messages.length - 1].content, reading, crop, diag, areaM2),
       model: "offline-heuristic",
       diagnostics: diag,
     });
@@ -183,7 +200,7 @@ export async function POST(req: Request) {
       // 2.5-flash thinks for ~2.1-2.3k tokens before answering, so a 2000-token
       // ceiling truncated replies mid-word.
       generationConfig: { temperature: 0.55, maxOutputTokens: 8192 },
-      systemInstruction: systemPrompt(reading, crop, diag, body.areaM2),
+      systemInstruction: systemPrompt(reading, crop, diag, areaM2, inApp),
     });
 
     // Convert our messages[] into Gemini chat history (minus the last user msg).
@@ -200,16 +217,17 @@ export async function POST(req: Request) {
     const text = result.response.text().trim();
 
     return NextResponse.json({
-      reply: text || offlineReply(last.content, reading, crop, diag, body.areaM2),
-      model: "gemini-2.5-flash",
+      reply: text || offlineReply(last.content, reading, crop, diag, areaM2),
+      model: text ? "gemini-2.5-flash" : "offline-heuristic",
       diagnostics: diag,
     });
   } catch (e) {
+    // The reason is for the server's log: it can name the key or the quota
+    console.error("[chat] Gemini call failed:", e);
     return NextResponse.json({
-      reply: offlineReply(messages[messages.length - 1].content, reading, crop, diag, body.areaM2),
+      reply: offlineReply(messages[messages.length - 1].content, reading, crop, diag, areaM2),
       model: "offline-heuristic",
       diagnostics: diag,
-      warning: e instanceof Error ? e.message : "Gemini call failed",
     });
   }
 }
@@ -223,6 +241,7 @@ function systemPrompt(
   crop: Crop | undefined,
   diag: ReturnType<typeof diagnose> | null,
   areaM2: number | undefined,
+  inApp: boolean,
 ): string {
   const lines: string[] = [
     `You are the SoilPlus Agronomist — a senior Kazakh agronomist advising a farmer in Uralsk.`,
@@ -231,7 +250,7 @@ function systemPrompt(
     ``,
     `RESPONSE STYLE:`,
     `  • Short paragraphs (2–4 sentences each), no markdown headings.`,
-    `  • If the user writes in Russian, reply in Russian; if English, reply in English.`,
+    `  • Reply in the language of the user's last message: Russian, Kazakh or English.`,
     `  • Use bullet points only when listing 3+ discrete items (e.g. crop options).`,
     `  • Lead with the diagnosis, follow with the remediation, close with the risk if ignored.`,
     `  • Never invent numbers. If a value is not in the context, say you don't have it.`,
@@ -241,12 +260,14 @@ function systemPrompt(
   if (reading) {
     lines.push(
       `LIVE SOIL READING (ESP32, 200 ms broadcast):`,
-      `  temp=${reading.temp.toFixed(1)} °C · pH=${reading.ph.toFixed(2)} · TDS=${reading.tds} ppm · moisture=${reading.moist}%`,
+      `  temp=${tempText(reading)} · pH=${reading.ph.toFixed(2)} · TDS=${tdsText(reading)} · moisture=${reading.moist}%`,
     );
   } else {
     lines.push(
       `LIVE SOIL READING: unavailable — no ESP32 connected. If the user asks for numeric advice,`,
-      `tell them to connect the probe at /connect first.`,
+      inApp
+        ? `tell them to switch on the phone's hotspot and the probe, and to put the probe into the soil.`
+        : `tell them to connect the probe at /connect first.`,
     );
   }
 
@@ -292,12 +313,13 @@ function systemPrompt(
         ? `  schedule: ${ir.eventsNeeded} watering(s) of ${ir.litresPerEvent} L (${ir.litresPerM2PerEvent} L/m²)` +
           (ir.eventsNeeded > 1 ? `, ${ir.hoursBetweenEvents} h apart.` : `.`)
         : `  schedule: no watering needed.`,
+      `  next sensor reading: ${ir.eventsNeeded > 0 ? `not sooner than ${ir.nextCheckHours} h after watering, the water has to soak in` : `in ${ir.nextCheckHours} h`}.`,
     );
   } else {
     lines.push(
       `  No computed volume is available (needs a live reading, a selected crop and a plot area).`,
       `  If asked how much to water, do NOT calculate litres yourself — ask the user to pick the crop`,
-      `  and set the plot area, or open the Irrigation calculator.`,
+      inApp ? `  and the area of the plot on the "Участки" tab of this app.` : `  and set the plot area, or open the Irrigation calculator.`,
     );
   }
   lines.push(
@@ -329,7 +351,7 @@ function offlineReply(
 
   const parts: string[] = [];
   parts.push(
-    `Live soil: ${reading.temp.toFixed(1)} °C · pH ${reading.ph.toFixed(2)} · ${reading.tds} ppm TDS · ${reading.moist}% moisture.`,
+    `Live soil: ${tempText(reading)} · pH ${reading.ph.toFixed(2)} · TDS ${tdsText(reading)} · ${reading.moist}% moisture.`,
   );
 
   if (crop && diag) {
