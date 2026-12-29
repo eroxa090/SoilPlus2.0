@@ -333,6 +333,7 @@ export default function IrrigationPage() {
                   ))}
                 </dl>
 
+                {result.eventsNeeded === 1 && <p className="mt-6">{t.once(result.nextCheckHours)}</p>}
                 {result.eventsNeeded > 1 && (
                   <p className="mt-6">
                     <b>{t.planTitle}.</b>{" "}
@@ -341,7 +342,6 @@ export default function IrrigationPage() {
                       result.litresPerM2PerEvent,
                       result.hoursBetweenEvents,
                       result.eventsNeeded - 1,
-                      result.nextCheckHours,
                     )}
                   </p>
                 )}

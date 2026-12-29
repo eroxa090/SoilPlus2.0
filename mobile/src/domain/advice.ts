@@ -28,8 +28,6 @@ export type Factor = "tooAcid" | "tooAlkaline" | "salty";
 
 /** In air the moisture probe reads about 0; no soil a crop stands in is that dry. */
 const AIR_MOISTURE = 2;
-/** The shortest time the shared schedule gives water to soak in. Measured sooner, the soil still looks dry. */
-const SOAK_HOURS = 12;
 
 export function trouble(r: SoilReading): Trouble | null {
   if (r.ph <= 0 || r.ph >= 14) return "fault";
@@ -55,7 +53,7 @@ export function advise(crop: Crop, measured: SoilReading, areaM2: number): Advic
     litresPerM2: r.litresPerM2PerEvent,
     times: r.eventsNeeded,
     hoursBetween: r.hoursBetweenEvents,
-    checkInHours: r.eventsNeeded > 1 ? r.hoursBetweenEvents : Math.max(SOAK_HOURS, r.nextCheckHours),
+    checkInHours: r.nextCheckHours,
     factors,
   };
 }

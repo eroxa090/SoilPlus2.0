@@ -313,6 +313,7 @@ function systemPrompt(
         ? `  schedule: ${ir.eventsNeeded} watering(s) of ${ir.litresPerEvent} L (${ir.litresPerM2PerEvent} L/m²)` +
           (ir.eventsNeeded > 1 ? `, ${ir.hoursBetweenEvents} h apart.` : `.`)
         : `  schedule: no watering needed.`,
+      `  next sensor reading: ${ir.eventsNeeded > 0 ? `not sooner than ${ir.nextCheckHours} h after watering, the water has to soak in` : `in ${ir.nextCheckHours} h`}.`,
     );
   } else {
     lines.push(
