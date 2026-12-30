@@ -1,7 +1,9 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ask, type Problem } from "@/api/agronomist";
+import { ask } from "@/api/agronomist";
+import type { Problem } from "@/api/server";
 import { usePlots } from "@/app-state/plots";
 import { useDevice } from "@/device/DeviceProvider";
 import { conclusive } from "@/device/readings";
@@ -80,6 +82,7 @@ export default function AgronomistScreen() {
           <Text>{t.agronomist.greeting}</Text>
           <Text kind="soft">{reading ? t.agronomist.withReading : t.agronomist.withoutReading} {t.agronomist.note}</Text>
         </View>
+        <Button kind="quiet" icon="camera" label={t.photo.open} onPress={() => router.push("/photo")} />
         {messages.map((m, i) =>
           m.role === "user" ? (
             <View key={i} style={{ alignSelf: "flex-end", maxWidth: "88%", backgroundColor: color.ink, borderRadius: radius, padding: gap.m }}>

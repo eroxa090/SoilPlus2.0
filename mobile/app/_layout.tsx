@@ -1,6 +1,6 @@
 import { AlegreyaSans_500Medium, AlegreyaSans_700Bold, AlegreyaSans_800ExtraBold, useFonts } from "@expo-google-fonts/alegreya-sans";
 import { getLocales } from "expo-localization";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -15,6 +15,7 @@ import type { Plot } from "@/domain/model";
 import type { Settings } from "@/domain/settings";
 import { DICTS } from "@/i18n/dict";
 import { useT } from "@/i18n/use-t";
+import { leaveForScreen, photoLeftBehind } from "@/media/photo";
 import { Text } from "@/ui/kit";
 import { color, font, gap } from "@/ui/theme";
 
@@ -67,6 +68,13 @@ export default function RootLayout() {
 
 function Screens() {
   const { t } = useT();
+  useEffect(() => {
+    void photoLeftBehind().then((photo) => {
+      if (!photo) return;
+      leaveForScreen(photo);
+      router.push("/photo");
+    });
+  }, []);
   return (
     <Stack
       screenOptions={{
@@ -80,6 +88,7 @@ function Screens() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="device" options={{ title: t.device.title }} />
+      <Stack.Screen name="photo" options={{ title: t.photo.title }} />
       <Stack.Screen name="plot/[id]" options={{ title: t.plots.editTitle }} />
       <Stack.Screen name="plot/edit" options={{ title: t.plots.newTitle }} />
     </Stack>

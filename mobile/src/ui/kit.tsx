@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type TextInputProps, type TextProps, type ViewProps } from "react-native";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Ornament, ORNAMENT } from "./Ornament";
 import { color, font, gap, radius, TOUCH } from "./theme";
 
@@ -24,7 +24,7 @@ const BUTTON: Record<ButtonKind, { bg: string; fg: string; border?: string }> = 
   done: { bg: color.leaf, fg: color.milk },
 };
 
-export function Button({ label, onPress, kind = "primary", disabled = false, busy = false }: { label: string; onPress?(): void; kind?: ButtonKind; disabled?: boolean; busy?: boolean }) {
+export function Button({ label, icon, onPress, kind = "primary", disabled = false, busy = false }: { label: string; icon?: IconName; onPress?(): void; kind?: ButtonKind; disabled?: boolean; busy?: boolean }) {
   const c = BUTTON[kind];
   const off = disabled || busy || kind === "done";
   return (
@@ -36,6 +36,7 @@ export function Button({ label, onPress, kind = "primary", disabled = false, bus
       style={(s) => [styles.button, { backgroundColor: c.bg, borderColor: c.border ?? c.bg }, disabled && { opacity: 0.45 }, press(s)]}
     >
       {busy && <ActivityIndicator color={c.fg} />}
+      {icon && <Icon name={icon} color={c.fg} />}
       {kind === "done" && <Icon name="check" color={c.fg} weight={3} />}
       <RNText style={[styles.buttonLabel, { color: c.fg }]}>{label}</RNText>
     </Pressable>
