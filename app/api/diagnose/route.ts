@@ -12,7 +12,7 @@ type Body = {
   /** optional hint (crop, symptoms, region) */
   note?: string;
   /** language for every human-readable field */
-  lang?: "ru" | "en";
+  lang?: "ru" | "en" | "kk";
 };
 
 type Diagnosis = {
@@ -47,9 +47,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  let { imageBase64, mimeType, note } = body;
-  const lang: Lang = body.lang === "en" ? "en" : "ru";
-  if (!imageBase64 || !mimeType) {
+  let { imageBase64 } = body ?? {};
+  const { mimeType } = body ?? {};
+  // It goes into the prompt between quotes: one line, no quotes of its own, no essays
+  const note = typeof body?.note === "string" ? body.note.replace(/["\s]+/g, " ").trim().slice(0, 500) : undefined;
+  const lang: Lang = body?.lang === "en" ? "en" : "ru";
+  const answerIn = body?.lang === "kk" ? "Kazakh" : lang === "ru" ? "Russian" : "English";
+  if (typeof imageBase64 !== "string" || !imageBase64 || typeof mimeType !== "string" || !/^image\/[\w.+-]+$/.test(mimeType)) {
     return NextResponse.json(
       { error: "imageBase64 and mimeType are required" },
       { status: 400 },
@@ -134,7 +138,7 @@ export async function POST(req: Request) {
       `  • Be SPECIFIC, not generic. "Yellowing leaves" is bad. "Interveinal chlorosis on young leaves indicating Fe deficiency" is good.`,
       `  • At least 3 symptoms, 3 causes, 4 treatment steps, 3 prevention steps when there is a disease.`,
       `  • Treatment steps must include concrete numbers (dose, frequency, ml/L, days) where possible.`,
-      `  • Write ALL string fields in ${lang === "ru" ? "Russian" : "English"} (keep Latin names in Latin).`,
+      `  • Write ALL string fields in ${answerIn} (keep Latin names in Latin).`,
       `  • Prefer organic + low-cost interventions first; list chemical only with active ingredient name and dose if severe.`,
       `  • Never refuse to answer — if uncertain, give your best hypothesis and lower the confidence score.`,
     ].join("\n");
